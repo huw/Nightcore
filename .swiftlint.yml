@@ -1,0 +1,10 @@
+disabled_rules:
+    - trailing_comma
+    - nesting
+
+opt_in_rules:
+    - file_header
+    - private_swiftui_state
+
+file_header:
+    forbidden_pattern: "^//[^/]|/\\*[^*]"
