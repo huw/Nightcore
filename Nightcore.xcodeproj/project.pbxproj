@@ -12,6 +12,9 @@
 		DDD76C2C2C7453DE00E3BD9F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DDD76C252C7453DE00E3BD9F /* Assets.xcassets */; };
 		DDD76C2E2C7453DE00E3BD9F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD76C262C7453DE00E3BD9F /* ContentView.swift */; };
 		DDD76C2F2C7453DE00E3BD9F /* NightcoreApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD76C292C7453DE00E3BD9F /* NightcoreApp.swift */; };
+		DDD76C312C7455BD00E3BD9F /* Bundle+displayName.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD76C302C7455BD00E3BD9F /* Bundle+displayName.swift */; };
+		DDD76C352C74575900E3BD9F /* healthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD76C342C74575700E3BD9F /* healthStore.swift */; };
+		DDD76C372C745AB300E3BD9F /* ManagedSettingsStore+shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD76C362C745AAE00E3BD9F /* ManagedSettingsStore+shared.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +27,9 @@
 		DDD76C272C7453DE00E3BD9F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DDD76C282C7453DE00E3BD9F /* Nightcore.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Nightcore.entitlements; sourceTree = "<group>"; };
 		DDD76C292C7453DE00E3BD9F /* NightcoreApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightcoreApp.swift; sourceTree = "<group>"; };
+		DDD76C302C7455BD00E3BD9F /* Bundle+displayName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Bundle+displayName.swift"; sourceTree = "<group>"; };
+		DDD76C342C74575700E3BD9F /* healthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = healthStore.swift; sourceTree = "<group>"; };
+		DDD76C362C745AAE00E3BD9F /* ManagedSettingsStore+shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+shared.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +80,9 @@
 		DDD76C2A2C7453DE00E3BD9F /* Nightcore */ = {
 			isa = PBXGroup;
 			children = (
+				DDD76C362C745AAE00E3BD9F /* ManagedSettingsStore+shared.swift */,
+				DDD76C342C74575700E3BD9F /* healthStore.swift */,
+				DDD76C302C7455BD00E3BD9F /* Bundle+displayName.swift */,
 				DDD76C292C7453DE00E3BD9F /* NightcoreApp.swift */,
 				DDD76C262C7453DE00E3BD9F /* ContentView.swift */,
 				DDD76C272C7453DE00E3BD9F /* Info.plist */,
@@ -163,7 +172,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				DDD76C2E2C7453DE00E3BD9F /* ContentView.swift in Sources */,
+				DDD76C352C74575900E3BD9F /* healthStore.swift in Sources */,
 				DDD76C2F2C7453DE00E3BD9F /* NightcoreApp.swift in Sources */,
+				DDD76C372C745AB300E3BD9F /* ManagedSettingsStore+shared.swift in Sources */,
+				DDD76C312C7455BD00E3BD9F /* Bundle+displayName.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,7 +321,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Nightcore/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = Nightcore;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "$(PRODUCT_NAME) reads your sleep data to determine when to block the device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -346,7 +359,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Nightcore/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = Nightcore;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "$(PRODUCT_NAME) reads your sleep data to determine when to block the device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
