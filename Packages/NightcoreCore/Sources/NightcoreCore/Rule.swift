@@ -60,8 +60,6 @@ public struct RuleSettings: Sendable {
     public var naturalRest: TimeInterval
     public var waitBeforeVisit: TimeInterval
     public var visitLength: TimeInterval
-    /// How long after a wait ends it can still be used to open the app.
-    public var waitExpiry: TimeInterval
     public var pauseLength: TimeInterval
 
     public init(
@@ -76,7 +74,6 @@ public struct RuleSettings: Sendable {
         naturalRest: TimeInterval,
         waitBeforeVisit: TimeInterval,
         visitLength: TimeInterval,
-        waitExpiry: TimeInterval,
         pauseLength: TimeInterval
     ) {
         self.bedtime = bedtime
@@ -90,7 +87,6 @@ public struct RuleSettings: Sendable {
         self.naturalRest = naturalRest
         self.waitBeforeVisit = waitBeforeVisit
         self.visitLength = visitLength
-        self.waitExpiry = waitExpiry
         self.pauseLength = pauseLength
     }
 }

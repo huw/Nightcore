@@ -94,7 +94,9 @@ struct DiagnosticsView: View {
             guard let visit = facts.visits[key] else {
                 continue
             }
-            let value = visit.endsAt.map { "ends \(moment($0))" } ?? "waiting until \(moment(visit.waitEndsAt))"
+            let value = visit.waitEndsAt > Date()
+                ? "waiting until \(moment(visit.waitEndsAt))"
+                : "ends \(moment(visit.endsAt ?? visit.waitEndsAt))"
             entries.append(Entry(id: "Visit \(index + 1)", value: value))
         }
         for (rule, until) in facts.pausedUntil.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {

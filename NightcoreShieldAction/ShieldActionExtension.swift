@@ -65,11 +65,35 @@ class ShieldActionExtension: ShieldActionDelegate {
             guard let end = ShieldEngine.startBreak() else {
                 return .defer
             }
+            openShield(at: end, after: "break")
             return startActivity(endingAt: end) ? .defer : openApp(.startBreak, rule: rule)
         case .slowFeeds:
             // Redraws either way: to say when it opens, or to lift the shield.
-            _ = ShieldEngine.tapVisit(target)
+            if let opens = ShieldEngine.tapVisit(target) {
+                openShield(at: opens, after: "wait")
+            }
             return .defer
+        }
+    }
+
+    /// Asks iOS to keep this process running until `date`, then updates the shields. It may
+    /// stop us sooner, so the same moment is also scheduled with `DeviceActivityCenter`.
+    private func openShield(at date: Date, after name: String) {
+        guard date > Date() else {
+            return
+        }
+        let stop = DispatchSemaphore(value: 0)
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "Open the shield after a \(name)") { isExpired in
+            // Called a second time, on another thread, if time runs out.
+            if isExpired {
+                EventLog.write("shield: iOS ended the \(name) \(Int(date.timeIntervalSinceNow.rounded(.up)))s early")
+                stop.signal()
+                return
+            }
+            // A moment late, so that the clock is certainly past it.
+            if stop.wait(timeout: .now() + date.timeIntervalSinceNow + 0.1) == .timedOut {
+                ShieldEngine.refresh(reason: "\(name) over, from the shield")
+            }
         }
     }
 

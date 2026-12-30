@@ -129,7 +129,7 @@ public struct EyesState: Codable, Hashable, Sendable {
 
 public struct Visit: Codable, Hashable, Sendable {
     public var waitEndsAt: Date
-    /// Nil while still waiting.
+    /// Set from the start. Optional only so that visits saved by older versions still load.
     public var endsAt: Date?
 
     public init(waitEndsAt: Date, endsAt: Date? = nil) {

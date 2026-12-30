@@ -44,13 +44,15 @@ Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no M
 - [ ] The shield appears after 30 minutes of counted use, not noticeably earlier.
 - [ ] Putting the device down for 5 minutes or more restarts the count, and normal use doesn't.
 - [ ] "Start break" shows the 30 second countdown and Live Activity, then clears the shield.
+- [ ] With the app closed, the shield clears by itself when a break ends.
 - [ ] The countdown finishes if you leave the app, and a notification arrives.
 - [ ] After 5 minutes or more behind the shield, it clears by itself or on the first press.
 
 ## Slow the feeds
 
 - [ ] The first tap starts the wait, and the shield redraws to say when it opens.
-- [ ] A tap 15 seconds or more later opens the app.
+- [ ] After 15 seconds the shield clears by itself. The log says whether the wait or the `visit` schedule did it, or that iOS ended the wait early.
+- [ ] If it doesn't clear, tapping Open does it.
 - [ ] Reopening within 5 minutes doesn't ask you to wait again.
 - [ ] The shield comes back after 5 minutes, including while you're still in the app.
 - [ ] This works for a website, and for an app that's covered by a picked category.

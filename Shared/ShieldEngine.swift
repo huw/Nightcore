@@ -106,21 +106,21 @@ enum ShieldEngine {
         refresh(reason: "eyes tick")
     }
 
-    /// A tap on the "Slow the feeds" shield. True when the app can now be opened.
-    static func tapVisit(_ target: ShieldTarget) -> Bool {
+    /// A tap on the "Slow the feeds" shield. Returns when it opens, which has passed if it is open.
+    static func tapVisit(_ target: ShieldTarget) -> Date? {
         guard let key = target.keys.first else {
-            return false
+            return nil
         }
         let now = Date()
-        var isOpen = false
+        var opens = now
         StateStore.update { facts in
-            let tap = VisitTracker.tap(on: facts.visits[key], now: now)
-            facts.visits[key] = tap.0
-            isOpen = tap.isOpen
+            let visit = VisitTracker.tap(on: facts.visits[key], now: now)
+            facts.visits[key] = visit
+            opens = visit.waitEndsAt
         }
-        EventLog.write("visit tap on \(target.kind): \(isOpen ? "open" : "waiting")")
+        EventLog.write("visit tap on \(target.kind): \(opens > now ? "waiting" : "open")")
         refresh(reason: "visit tap")
-        return isOpen
+        return opens
     }
 
     /// Ends every visit in progress, for when the app being visited is closed.
@@ -188,15 +188,9 @@ enum ShieldEngine {
 
     /// Brings stored facts up to date with the clock.
     private static func tidy(now: Date, calendar: Calendar) {
-        let expiry = RuleSettings.current.waitExpiry
         StateStore.update { facts in
             facts.pausedUntil = facts.pausedUntil.filter { $0.value > now }
-            facts.visits = facts.visits.filter { _, visit in
-                if let end = visit.endsAt {
-                    return end > now
-                }
-                return visit.waitEndsAt.addingTimeInterval(expiry) > now
-            }
+            facts.visits = facts.visits.filter { ($0.value.endsAt ?? .distantPast) > now }
             rollOver(&facts.eyes, now: now, calendar: calendar)
             let transition = EyesTracker.checkBreak(facts.eyes, now: now)
             if transition.effect == .clear {
@@ -225,7 +219,7 @@ enum ShieldEngine {
             }
             targets[.eyesRest] = due.addingTimeInterval(RuleSettings.current.naturalRest)
         }
-        targets[.visit] = facts.visits.values.compactMap(\.endsAt).filter { $0 > now }.min()
+        targets[.visit] = facts.visits.values.compactMap { VisitTracker.nextChange($0, now: now) }.min()
         targets[.pause] = facts.pausedUntil.values.filter { $0 > now }.min()
         // Eyes and pauses have their own activities.
         targets[.nextChange] = results

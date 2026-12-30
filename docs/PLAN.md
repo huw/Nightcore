@@ -36,13 +36,14 @@ A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, s
 
 ### Rest (Eyes)
 
-- Tapping **Start break** on the shield opens the app, which shows a 30 s countdown and a Live Activity, then clears the shield.
+- Tapping **Start break** on the shield starts a 30 s break with a Live Activity, then clears the shield. If iOS won't start the Live Activity from the shield, the app opens to do it.
 - If 5+ minutes have passed since the shield went up, everything was blocked in that time, so the break has already happened. The shield clears by itself if iOS gives us a callback, and otherwise the button clears it instantly.
 - Usage is reported in 5 min ticks. If the wall-clock gap between ticks is 5+ min longer than the tick, a rest happened and the count restarts. This is approximate, because iOS has no "screen went off" event.
 
 ### Visits (Slow the feeds)
 
-- The wait happens on the shield itself. First tap starts it, and the shield redraws to say when it can be opened. A tap 15+ s later opens the app.
+- The wait happens on the shield itself. A tap starts it, the shield redraws to say when it opens, and after 15 s it clears by itself. The visit starts then, even if you have left.
+- Two things clear it: the shield action extension asks iOS for time to wait it out, and the `visit` one-shot is the backup. If both fail, a tap on Open does it. A break started from the shield works the same way.
 - A visit is for one app (or website) and lasts 5 min of wall-clock time. A visit is at most 5 min of use, so anyone coming back after that has either used it up or left. Reopening within those 5 min continues the visit.
 - An `EndVisitIntent` lets a Shortcuts "When app is closed" automation end the visit early.
 
@@ -110,7 +111,7 @@ struct Facts: Codable {
 }
 
 struct EyesState: Codable { var countingSince: Date?; var carried: TimeInterval; var lastTickAt: Date?; var lastTickUse: TimeInterval; var dueAt: Date?; var breakEndsAt: Date? }
-struct Visit: Codable { var waitEndsAt: Date; var endsAt: Date? }   // endsAt nil = still waiting
+struct Visit: Codable { var waitEndsAt: Date; var endsAt: Date? }   // both set by the tap
 
 enum Check { case met, notMet, unknown }
 enum RuleStatus { case blocking, clear, paused(until: Date), needsSetup }
@@ -124,7 +125,7 @@ enum EyesTracker {   // pure transitions on EyesState; returns the new state plu
     enum Effect { case none, restart(remaining: TimeInterval), shield, clear }
     static func start, tick(use:), startBreak, checkBreak, naturalRestCheck
 }
-enum VisitTracker { static func tap(on: Visit?, now:) -> (Visit, isOpen: Bool); static func isInProgress }
+enum VisitTracker { static func tap(on: Visit?, now:) -> Visit; static func isInProgress; static func nextChange }
 let nightcoreRules: [Rule]      // Rules.swift, the file to edit
 ```
 
@@ -173,7 +174,7 @@ Every callback re-reads state and checks the wall clock. Callbacks can be early,
 | Morning, Earn the feeds | Check now: opens the app, which reads Health and refreshes | OK |
 | Eyes | Start break, or clears at once if already rested. Tries to start the Live Activity itself, and opens the app to do it if iOS refuses | none |
 | Focus | OK | none |
-| Slow the feeds | Wait 15s, then Open | OK |
+| Slow the feeds | Wait 15s, then clears by itself (Open is the fallback) | OK |
 
 Opening the app uses `.openParentalControlsApp`. Before returning it, write a `PendingAction` with a timestamp to the App Group. The app acts on it when it becomes active and ignores it after 2 min.
 

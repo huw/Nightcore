@@ -80,7 +80,6 @@ extension RuleSettings {
         // Visits
         waitBeforeVisit: 15,
         visitLength: 5 * 60,
-        waitExpiry: 2 * 60,
 
         // Turning a rule off
         pauseLength: 60 * 60

@@ -101,8 +101,8 @@ enum ShieldText {
 
     private static func eyesSubtitle(_ eyes: EyesState, now: Date, calendar: Calendar) -> String {
         if let end = eyes.breakEndsAt {
-            return "Break under way. Opens at \(exactTime(end, calendar: calendar)). "
-                + "If it is still here after that, tap Start break."
+            return "Break under way. Opens by itself at \(exactTime(end, calendar: calendar)). "
+                + "If it's still here after that, tap Start break."
         }
         let length = NightcoreFormat.duration(RuleSettings.current.breakLength)
         var text = "Look at something far away for \(length)."
@@ -116,10 +116,9 @@ enum ShieldText {
     private static func visitContent(title: String, visit: Visit?, now: Date, calendar: Calendar) -> Content {
         let settings = RuleSettings.current
         let length = NightcoreFormat.duration(settings.visitLength)
-        if let visit, visit.endsAt == nil, now < visit.waitEndsAt.addingTimeInterval(settings.waitExpiry) {
-            let subtitle = now < visit.waitEndsAt
-                ? "Opens at \(exactTime(visit.waitEndsAt, calendar: calendar)). Tap Open then."
-                : "Ready. Tap Open for a \(length) visit."
+        if let visit, now < visit.waitEndsAt {
+            let subtitle = "Opens by itself at \(exactTime(visit.waitEndsAt, calendar: calendar)) "
+                + "for a \(length) visit. If it's still here after that, tap Open."
             return Content(title: title, subtitle: subtitle, primary: "Open", secondary: "OK")
         }
         let wait = NightcoreFormat.duration(settings.waitBeforeVisit)
