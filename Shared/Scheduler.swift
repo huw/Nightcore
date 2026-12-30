@@ -1,0 +1,287 @@
+import DeviceActivity
+import FamilyControls
+import Foundation
+import NightcoreCore
+
+/// The only code that touches `DeviceActivityCenter`.
+///
+/// Starting an activity can call the monitor extension straight back, which refreshes,
+/// which comes here again. So each activity has a record of what it was started with, and
+/// is only started again when that changes.
+enum Scheduler {
+    enum Activity: String, CaseIterable {
+        case heartbeat, night, eyes, eyesRest, eyesBreak, visit, nextChange, pause
+
+        var name: DeviceActivityName { DeviceActivityName(rawValue) }
+
+        var isOneShot: Bool {
+            switch self {
+            case .heartbeat, .night, .eyes: return false
+            case .eyesRest, .eyesBreak, .visit, .nextChange, .pause: return true
+            }
+        }
+    }
+
+    struct Scheduled: Identifiable {
+        let name: String
+        /// When a one-shot ends, or when the `eyes` counter started. Nil for the others.
+        let date: Date?
+        let detail: String
+        var id: String { name }
+    }
+
+    private struct Record: Codable {
+        var date: Date?
+        var signature: String
+        var startedAt: Date
+        var recentStarts = 0
+    }
+
+    private static let recordsKey = "scheduledActivities"
+    /// Intervals must be at least 15 minutes long, so one-shots start in the past.
+    private static let backdate: TimeInterval = 16 * 60
+    /// An activity this new may not be listed yet.
+    private static let settleTime: TimeInterval = 10
+    private static let earlyCallbackWindow: TimeInterval = 90
+
+    static func scheduled() -> [Scheduled] {
+        let records = loadRecords()
+        return DeviceActivityCenter().activities.map { activity in
+            let record = records[activity.rawValue]
+            return Scheduled(name: activity.rawValue, date: record?.date, detail: record?.signature ?? "no record")
+        }
+        .sorted { $0.name < $1.name }
+    }
+
+    static func reconcileRepeating(now: Date) {
+        let settings = RuleSettings.current
+        // Only minutes, so that it repeats every hour.
+        startRepeating(
+            .heartbeat,
+            from: DateComponents(minute: 0),
+            to: DateComponents(minute: 59),
+            signature: "hourly",
+            now: now
+        )
+        let bedtime = settings.bedtime
+        let wake = settings.assumedWake
+        startRepeating(
+            .night,
+            from: bedtime,
+            to: wake,
+            signature: "\(bedtime.hour ?? 0):\(bedtime.minute ?? 0) to \(wake.hour ?? 0):\(wake.minute ?? 0)",
+            now: now
+        )
+    }
+
+    /// Restarting resets iOS's count of use, so this only happens when the monitor is
+    /// missing, the counted apps change, or `EyesTracker` has set a new `countingSince`.
+    static func reconcileEyes(now: Date, calendar: Calendar) {
+        var state = StateStore.read().eyes
+        // While a break is due nothing needs counting.
+        guard state.dueAt == nil else {
+            return
+        }
+        let counted = SelectionStore.countedForEyes
+        let signature = signature(of: counted)
+        let record = loadRecords()[Activity.eyes.rawValue]
+        let isListed = DeviceActivityCenter().activities.contains(Activity.eyes.name)
+        let isMissing = !isListed && now.timeIntervalSince(record?.startedAt ?? .distantPast) > settleTime
+        let selectionChanged = record.map { $0.signature != signature } ?? false
+
+        if isMissing || selectionChanged || state.countingSince == nil {
+            state = StateStore.update { facts in
+                facts.eyes = EyesTracker.start(facts.eyes, now: now).state
+            }.eyes
+            guard state.dueAt == nil else {
+                EventLog.write("Scheduler: eyes is already due, not counting")
+                return
+            }
+        } else if let since = state.countingSince {
+            // Midnight moves `countingSince` without needing a restart.
+            let isRollover = since == calendar.startOfDay(for: since)
+            let isSame = record?.date.map { abs($0.timeIntervalSince(since)) < 1 } ?? false
+            if isRollover || isSame {
+                return
+            }
+        }
+        startEyes(state, counted: counted, signature: signature, previous: record, now: now)
+    }
+
+    /// `targets` holds when each one-shot should end. A missing or past date stops it.
+    static func reconcileOneShots(_ targets: [Activity: Date], now: Date, calendar: Calendar) {
+        let center = DeviceActivityCenter()
+        let listed = center.activities
+        var records = loadRecords()
+        for activity in Activity.allCases where activity.isOneShot {
+            let record = records[activity.rawValue]
+            guard let target = targets[activity], target > now else {
+                if listed.contains(activity.name) {
+                    records[activity.rawValue] = nil
+                    saveRecords(records)
+                    center.stopMonitoring([activity.name])
+                    records = loadRecords()
+                    EventLog.write("Scheduler: stopped \(activity.rawValue)")
+                } else if record != nil {
+                    records[activity.rawValue] = nil
+                    saveRecords(records)
+                }
+                continue
+            }
+            if let record, let date = record.date, abs(date.timeIntervalSince(target)) < 1,
+               listed.contains(activity.name) || now.timeIntervalSince(record.startedAt) <= settleTime {
+                continue
+            }
+            startOneShot(activity, endingAt: target, now: now, calendar: calendar)
+            records = loadRecords()
+        }
+    }
+
+    /// Call from `intervalDidEnd`. If a one-shot ended early, forgets it so it is started again.
+    static func activityEnded(_ name: DeviceActivityName, now: Date) {
+        guard let activity = Activity(rawValue: name.rawValue), activity.isOneShot else {
+            return
+        }
+        var records = loadRecords()
+        guard let record = records[activity.rawValue], let date = record.date else {
+            return
+        }
+        let early = date.timeIntervalSince(now)
+        // Starting an activity again can also report an end, hence the age check.
+        if early > 0, early < earlyCallbackWindow, now.timeIntervalSince(record.startedAt) > settleTime {
+            EventLog.write("Scheduler: \(activity.rawValue) ended \(Int(early.rounded(.up))) s early")
+            records[activity.rawValue] = nil
+            saveRecords(records)
+        }
+    }
+
+    private static func startRepeating(
+        _ activity: Activity,
+        from start: DateComponents,
+        to end: DateComponents,
+        signature: String,
+        now: Date
+    ) {
+        let record = loadRecords()[activity.rawValue]
+        if let record, record.signature == signature,
+           DeviceActivityCenter().activities.contains(activity.name)
+            || now.timeIntervalSince(record.startedAt) <= settleTime {
+            return
+        }
+        let schedule = DeviceActivitySchedule(intervalStart: start, intervalEnd: end, repeats: true)
+        begin(activity, schedule: schedule, record: Record(date: nil, signature: signature, startedAt: now))
+    }
+
+    private static func startOneShot(_ activity: Activity, endingAt target: Date, now: Date, calendar: Calendar) {
+        // A whole second at or after the target, so the callback is never a fraction early.
+        let end = Date(timeIntervalSinceReferenceDate: max(target, now.addingTimeInterval(2))
+            .timeIntervalSinceReferenceDate.rounded(.up))
+        let start = now.addingTimeInterval(-backdate)
+        let units: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        var startComponents = calendar.dateComponents(units, from: start)
+        var endComponents = calendar.dateComponents(units, from: end)
+        startComponents.calendar = calendar
+        startComponents.timeZone = calendar.timeZone
+        endComponents.calendar = calendar
+        endComponents.timeZone = calendar.timeZone
+        let schedule = DeviceActivitySchedule(
+            intervalStart: startComponents,
+            intervalEnd: endComponents,
+            repeats: false
+        )
+        let seconds = Int(end.timeIntervalSince(now))
+        let record = Record(date: target, signature: "ends \(seconds) s after being set", startedAt: now)
+        begin(activity, schedule: schedule, record: record)
+    }
+
+    private static func startEyes(
+        _ state: EyesState,
+        counted: FamilyActivitySelection,
+        signature: String,
+        previous: Record?,
+        now: Date
+    ) {
+        // iOS is known to report use that hasn't happened, straight after starting. Don't
+        // let that become a tight loop of restarts.
+        let isBurst = previous.map { now.timeIntervalSince($0.startedAt) < 60 } ?? false
+        let recentStarts = isBurst ? (previous?.recentStarts ?? 0) + 1 : 0
+        if recentStarts > 4 {
+            EventLog.write("Scheduler: eyes restarted too often, waiting a minute")
+            return
+        }
+
+        let settings = RuleSettings.current
+        let remaining = max(60, settings.useBeforeBreak - state.carried)
+        let thresholds = Array(stride(from: settings.tick, to: remaining, by: settings.tick)) + [remaining]
+        var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+        for threshold in thresholds {
+            let minutes = max(1, Int((threshold / 60).rounded(.up)))
+            events[DeviceActivityEvent.Name("tick\(minutes)")] = DeviceActivityEvent(
+                applications: counted.applicationTokens,
+                categories: [],
+                webDomains: counted.webDomainTokens,
+                threshold: DateComponents(minute: minutes),
+                includesPastActivity: false
+            )
+        }
+        let schedule = DeviceActivitySchedule(
+            intervalStart: DateComponents(hour: 0, minute: 0, second: 0),
+            intervalEnd: DateComponents(hour: 23, minute: 59, second: 59),
+            repeats: true
+        )
+        let record = Record(
+            date: state.countingSince,
+            signature: signature,
+            startedAt: now,
+            recentStarts: recentStarts
+        )
+        begin(.eyes, schedule: schedule, record: record, events: events)
+    }
+
+    /// The record is written first, so that a callback arriving during the start sees it.
+    private static func begin(
+        _ activity: Activity,
+        schedule: DeviceActivitySchedule,
+        record: Record,
+        events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+    ) {
+        var records = loadRecords()
+        records[activity.rawValue] = record
+        saveRecords(records)
+        do {
+            try DeviceActivityCenter().startMonitoring(activity.name, during: schedule, events: events)
+            let names = events.keys.map(\.rawValue).sorted().joined(separator: " ")
+            EventLog.write("Scheduler: started \(activity.rawValue), \(record.signature) \(names)")
+        } catch {
+            var records = loadRecords()
+            records[activity.rawValue] = nil
+            saveRecords(records)
+            EventLog.write("Scheduler: starting \(activity.rawValue) failed: \(error)")
+        }
+    }
+
+    /// Changes when the counted apps do.
+    private static func signature(of selection: FamilyActivitySelection) -> String {
+        let keys = selection.applicationTokens.map { TokenKey.key($0, prefix: TokenKey.application) }
+            + selection.webDomainTokens.map { TokenKey.key($0, prefix: TokenKey.webDomain) }
+        if keys.isEmpty {
+            return "counting everything"
+        }
+        // FNV-1a, because `hashValue` differs between processes.
+        let hash = keys.sorted().joined().utf8.reduce(UInt64(14_695_981_039_346_656_037)) {
+            ($0 ^ UInt64($1)) &* 1_099_511_628_211
+        }
+        return "counting \(keys.count) picked, \(String(hash, radix: 16))"
+    }
+
+    private static func loadRecords() -> [String: Record] {
+        guard let data = AppGroup.defaults.data(forKey: recordsKey) else {
+            return [:]
+        }
+        return (try? JSONDecoder().decode([String: Record].self, from: data)) ?? [:]
+    }
+
+    private static func saveRecords(_ records: [String: Record]) {
+        AppGroup.defaults.set(try? JSONEncoder().encode(records), forKey: recordsKey)
+    }
+}

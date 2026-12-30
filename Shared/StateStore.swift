@@ -1,0 +1,50 @@
+import Foundation
+import NightcoreCore
+
+/// `Facts` as one JSON file in the App Group.
+enum StateStore {
+    private static var url: URL { AppGroup.containerURL.appendingPathComponent("facts.json") }
+
+    /// Writes are atomic, so reading needs no lock.
+    static func read() -> Facts {
+        load().facts
+    }
+
+    @discardableResult
+    static func update(_ body: (inout Facts) -> Void) -> Facts {
+        FileLock.withLock("facts") {
+            var (facts, isWritable) = load()
+            let before = facts
+            body(&facts)
+            if isWritable, facts != before || !FileManager.default.fileExists(atPath: url.path) {
+                save(facts)
+            }
+            return facts
+        }
+    }
+
+    private static func load() -> (facts: Facts, isWritable: Bool) {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return (Facts(), true)
+        }
+        // A file that exists but can't be read must not be overwritten with defaults.
+        guard let data = try? Data(contentsOf: url) else {
+            EventLog.write("StateStore: facts.json could not be read")
+            return (Facts(), false)
+        }
+        guard let facts = try? JSONDecoder().decode(Facts.self, from: data) else {
+            EventLog.write("StateStore: facts.json could not be decoded, using defaults")
+            return (Facts(), true)
+        }
+        return (facts, true)
+    }
+
+    private static func save(_ facts: Facts) {
+        do {
+            let data = try JSONEncoder().encode(facts)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            EventLog.write("StateStore: save failed: \(error)")
+        }
+    }
+}
