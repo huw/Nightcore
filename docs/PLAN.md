@@ -13,16 +13,17 @@ Nightcore shields apps on iPhone and iPad using rules about time, place, health 
 | Rule (id) | Apps | Blocks while all of these are true |
 |---|---|---|
 | Eyes (`eyes`) | everything except its allowlist | 30+ min of counted use since the last rest |
-| Night (`night`) | everything except its allowlist | it is night (22:30 until waking), at a saved place |
+| Night (`night`) | everything except its allowlist | it is night (22:30 until waking), at a night place |
 | Morning (`morning`) | everything except its allowlist | awake < 2 h, daylight since waking < 20 min |
 | Earn the feeds (`earnFeeds`) | only the picked apps | workouts since waking < 30 min in total, meditation since waking < 10 min in total |
+| Focus (`focus`) | only the picked apps | at a focus place, at any time |
 | Slow the feeds (`slowFeeds`) | only the picked apps | no visit in progress to that app |
 
 Each rule has its **own** app selection. Nothing is shared between them.
 
 ### Unknown facts
 
-A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, so a rule fails closed. Pausing always works. A rule with missing setup (its app list not yet confirmed, including an empty allowlist nobody has opened, or no saved place for Night) is `.needsSetup` and does not block.
+A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, so a rule fails closed. Pausing always works. A rule with missing setup (its app list not yet confirmed, including an empty allowlist nobody has opened, or no place of the right kind for Night or Focus) is `.needsSetup` and does not block.
 
 ### Waking
 
@@ -80,7 +81,7 @@ enum Coverage { case everythingExcept, only }
 enum Condition: Hashable {
     case usedSinceRest(atLeast: TimeInterval)
     case night
-    case atSavedPlace
+    case atPlace(PlaceKind) // .night or .focus
     case awake(lessThan: TimeInterval)
     case daylight(lessThan: TimeInterval)
     case workout(lessThan: TimeInterval)
@@ -100,8 +101,8 @@ struct Facts: Codable {
     var recordedWaking: Date?
     var daylight, workout, meditation: TimeInterval?      // since healthWindowStart; nil = never read
     var healthReadAt: Date?
-    var isAtSavedPlace: Bool?; var placeReadAt: Date?
-    var savedPlaceCount: Int
+    var isAtNightPlace: Bool?; var isAtFocusPlace: Bool?; var placeReadAt: Date?
+    var nightPlaceCount: Int; var focusPlaceCount: Int
     var eyes: EyesState
     var visits: [String: Visit]                            // key = stable string for a token
     var pausedUntil: [RuleID: Date]
@@ -171,6 +172,7 @@ Every callback re-reads state and checks the wall clock. Callbacks can be early,
 | Night | OK (`.close`) | Open Nightcore |
 | Morning, Earn the feeds | Check now: opens the app, which reads Health and refreshes | OK |
 | Eyes | Start break, or clears at once if already rested | Open Nightcore |
+| Focus | OK | Open Nightcore |
 | Slow the feeds | Wait 15 s, then Open | OK |
 
 Opening the app uses `.openParentalControlsApp`. Before returning it, write a `PendingAction` with a timestamp to the App Group. The app acts on it when it becomes active and ignores it after 2 min.
@@ -178,7 +180,7 @@ Opening the app uses `.openParentalControlsApp`. Before returning it, write a `P
 ### App-only services
 
 - `HealthService`: reads sleep, Time in Daylight, workouts and mindful sessions; observer queries registered at launch with immediate background delivery; when the store is locked it keeps the previous facts. Workout and meditation minutes add up; overlapping samples from two sources are merged, not double-counted.
-- `PlaceService`: `CLMonitor` over saved places (`Place { id, name, latitude, longitude, radius }`, default 150 m, up to 20), re-created at every launch, plus one location check on foreground. Needs Always permission. Places stay on the device.
+- `PlaceService`: `CLMonitor` over saved places (`Place { id, name, latitude, longitude, radius, kind }`, default 150 m, up to 20), re-created at every launch, plus one location check on foreground. Needs Always permission. Places stay on the device.
 - `BreakController`: runs the 30 s break, its Live Activity, and a background task so it finishes if the app is left. Ends with a local notification if the app isn't in front.
 - `EndVisitIntent`, `PauseRuleIntent`, exposed through App Shortcuts.
 
@@ -188,7 +190,7 @@ Plain SwiftUI `List`s in the style of Emocore, using the existing icon and accen
 
 1. **Home**: a row per rule with its status in words (Blocking, Clear, Paused until 11:40 pm, Needs setup), and what will change it next. Then Places, Set-up, and Diagnostics.
 2. **Rule**: conditions with their live values, app picker ("Always allowed" or "Apps to block"), "Apps that count" for Eyes, and "Turn off for 1 hour" / "Turn back on".
-3. **Places**: list, add from current location or by moving a map, name, radius.
+3. **Places**: list, add from current location or by moving a map, name, radius, and whether it is for Night or Focus.
 4. **Set-up**: Screen Time, Health, Location, Notifications, each with its state and one button. Shown at first launch.
 5. **Diagnostics**: raw facts with ages, scheduled activities, event log, refresh, share log. This is how problems get reported, so it matters.
 6. **Break**: full-screen countdown.

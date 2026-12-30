@@ -13,7 +13,20 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(model.results, id: \.rule.id) { result in
+                    if let main = model.mainBlocker {
+                        NavigationLink {
+                            RuleView(id: main.rule.id)
+                        } label: {
+                            BlockingCard(result: main)
+                        }
+                        .listRowBackground(BlockingCard.Background())
+                    } else {
+                        OpenCard(next: model.nextNight)
+                    }
+                }
+
+                Section {
+                    ForEach(model.otherResults, id: \.rule.id) { result in
                         NavigationLink {
                             RuleView(id: result.rule.id)
                         } label: {
@@ -21,15 +34,28 @@ struct HomeView: View {
                         }
                     }
                 } header: {
-                    Text("Rules")
+                    Text(model.mainBlocker == nil ? "Rules" : "Other rules")
                 } footer: {
                     Text("An app is blocked if any rule covering it is blocking.")
                 }
 
                 Section {
-                    NavigationLink("Places") { PlacesView() }
-                    NavigationLink("Set-up") { SetupView() }
-                    NavigationLink("Diagnostics") { DiagnosticsView() }
+                    NavigationLink {
+                        PlacesView()
+                    } label: {
+                        Label("Places", systemImage: "mappin.and.ellipse")
+                            .badge(PlaceService.shared.places.count)
+                    }
+                    NavigationLink {
+                        SetupView()
+                    } label: {
+                        Label("Set-up", systemImage: "slider.horizontal.3")
+                    }
+                    NavigationLink {
+                        DiagnosticsView()
+                    } label: {
+                        Label("Diagnostics", systemImage: "waveform.path.ecg")
+                    }
                 }
             }
             .navigationTitle(Bundle.main.displayName)
@@ -77,47 +103,6 @@ struct HomeView: View {
                 model.tick()
             }
         }
-    }
-}
-
-private struct RuleRow: View {
-    let result: RuleResult
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(result.rule.name)
-                .font(.headline)
-            Label(result.status.words, systemImage: result.status.symbol)
-                .font(.subheadline)
-            Text(detail)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// What will change the status next.
-    private var detail: String {
-        if result.status == .needsSetup {
-            if !AppModel.shared.facts.rulesWithSelection.contains(result.rule.id) {
-                return result.rule.coverage == .only
-                    ? "Pick the apps to block."
-                    : "Confirm which apps are always allowed."
-            }
-            return "Add a saved place."
-        }
-        if case .paused = result.status {
-            return "Turns itself back on."
-        }
-        // A blocking rule needs one condition to stop holding. A clear one is waiting on the first that doesn't.
-        let wanted: Check = result.status == .blocking ? .met : .notMet
-        let condition = result.conditions.first { $0.check == wanted || $0.check == .unknown }
-        let text = condition?.explanation ?? ""
-        // The night explanation already gives its time.
-        guard let next = result.nextChange, result.rule.id != .night else {
-            return text
-        }
-        return "\(text) · Next change by time at \(NightcoreFormat.time(next, calendar: .current))"
     }
 }
 

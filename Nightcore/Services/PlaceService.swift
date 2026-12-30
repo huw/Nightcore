@@ -3,7 +3,7 @@ import NightcoreCore
 import Observation
 import SwiftUI
 
-/// Keeps `Facts.isAtSavedPlace` up to date.
+/// Keeps the place facts up to date.
 @MainActor
 @Observable
 final class PlaceService: NSObject {
@@ -60,7 +60,7 @@ final class PlaceService: NSObject {
                 EventLog.write("PlaceService: monitor events stopped: \(error)")
             }
         }
-        record(isAtPlace: places.isEmpty ? false : nil)
+        record { _ in nil }
     }
 
     /// Adds the place, or replaces the one with the same id.
@@ -143,7 +143,7 @@ final class PlaceService: NSObject {
 
     private func placesChanged() {
         UserDefaults.standard.set(try? JSONEncoder().encode(places), forKey: Self.placesKey)
-        record(isAtPlace: places.isEmpty ? false : nil)
+        record { _ in nil }
         syncConditions()
         checkLocation()
     }
@@ -178,49 +178,70 @@ final class PlaceService: NSObject {
         }
     }
 
-    /// Inside any place counts. Away needs every place to say so.
     private func readMonitor() async {
         guard let monitor = await monitorTask?.value, isAuthorized, !places.isEmpty else {
             return
         }
-        var states: [CLMonitor.Event.State] = []
-        for place in places {
-            let record = await monitor.record(for: place.id.uuidString)
-            states.append(record?.lastEvent.state ?? .unknown)
+        let current = places
+        var states: [UUID: CLMonitor.Event.State] = [:]
+        for place in current {
+            states[place.id] = await monitor.record(for: place.id.uuidString)?.lastEvent.state
         }
-        if states.contains(.satisfied) {
-            record(isAtPlace: true)
-        } else if states.allSatisfy({ $0 == .unsatisfied }) {
-            record(isAtPlace: false)
+        record { place in
+            switch states[place.id] {
+            case .satisfied: return true
+            case .unsatisfied: return false
+            default: return nil
+            }
         }
     }
 
     private func evaluate(_ location: CLLocation) {
-        guard !places.isEmpty, location.horizontalAccuracy >= 0 else {
+        guard location.horizontalAccuracy >= 0 else {
             return
         }
-        let distances = places.map { (distance: location.distance(from: $0.location), radius: $0.radius) }
-        if distances.contains(where: { $0.distance <= $0.radius }) {
-            record(isAtPlace: true)
-        } else if distances.allSatisfy({ $0.distance - location.horizontalAccuracy > $0.radius }) {
-            record(isAtPlace: false)
+        record { place in
+            let distance = location.distance(from: place.location)
+            if distance <= place.radius {
+                return true
+            }
+            // Otherwise the fix may be too rough to say.
+            return distance - location.horizontalAccuracy > place.radius ? false : nil
         }
-        // Otherwise the fix is too rough to say, and the last answer stands.
     }
 
-    private func record(isAtPlace: Bool?) {
-        let count = places.count
+    /// `isInside` returns nil when it can't tell.
+    private func record(isInside: (Place) -> Bool?) {
+        let night = places.filter { $0.kind == .night }
+        let focus = places.filter { $0.kind == .focus }
+        let atNight = Self.isAtAny(night, isInside: isInside)
+        let atFocus = Self.isAtAny(focus, isInside: isInside)
         let before = StateStore.read()
         let after = StateStore.update { facts in
-            facts.savedPlaceCount = count
-            if let isAtPlace {
-                facts.isAtSavedPlace = isAtPlace
+            facts.nightPlaceCount = night.count
+            facts.focusPlaceCount = focus.count
+            // Without an answer, the last one stands.
+            facts.isAtNightPlace = atNight ?? facts.isAtNightPlace
+            facts.isAtFocusPlace = atFocus ?? facts.isAtFocusPlace
+            if atNight != nil || atFocus != nil {
                 facts.placeReadAt = Date()
             }
         }
-        if before.savedPlaceCount != after.savedPlaceCount || before.isAtSavedPlace != after.isAtSavedPlace {
+        let changed = PlaceKind.allCases.contains { kind in
+            before.placeCount(kind) != after.placeCount(kind) || before.isAtPlace(kind) != after.isAtPlace(kind)
+        }
+        if changed {
             AppModel.shared.refresh(reason: "place changed")
         }
+    }
+
+    /// Inside any place counts. Away needs every place to say so.
+    private static func isAtAny(_ places: [Place], isInside: (Place) -> Bool?) -> Bool? {
+        let answers = places.map(isInside)
+        if answers.contains(true) {
+            return true
+        }
+        return answers.allSatisfy { $0 == false } ? false : nil
     }
 
     private func finishRequests(with location: CLLocation?) {

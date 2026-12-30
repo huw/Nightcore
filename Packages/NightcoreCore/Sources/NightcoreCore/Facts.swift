@@ -9,9 +9,11 @@ public struct Facts: Codable, Hashable, Sendable {
     public var meditation: TimeInterval?
     /// When the three totals above were read.
     public var healthReadAt: Date?
-    public var isAtSavedPlace: Bool?
+    public var isAtNightPlace: Bool?
+    public var isAtFocusPlace: Bool?
     public var placeReadAt: Date?
-    public var savedPlaceCount: Int
+    public var nightPlaceCount: Int
+    public var focusPlaceCount: Int
     public var eyes: EyesState
     /// Keyed by a stable string for an app or website token.
     public var visits: [String: Visit]
@@ -24,9 +26,11 @@ public struct Facts: Codable, Hashable, Sendable {
         workout: TimeInterval? = nil,
         meditation: TimeInterval? = nil,
         healthReadAt: Date? = nil,
-        isAtSavedPlace: Bool? = nil,
+        isAtNightPlace: Bool? = nil,
+        isAtFocusPlace: Bool? = nil,
         placeReadAt: Date? = nil,
-        savedPlaceCount: Int = 0,
+        nightPlaceCount: Int = 0,
+        focusPlaceCount: Int = 0,
         eyes: EyesState = EyesState(),
         visits: [String: Visit] = [:],
         pausedUntil: [RuleID: Date] = [:],
@@ -37,13 +41,39 @@ public struct Facts: Codable, Hashable, Sendable {
         self.workout = workout
         self.meditation = meditation
         self.healthReadAt = healthReadAt
-        self.isAtSavedPlace = isAtSavedPlace
+        self.isAtNightPlace = isAtNightPlace
+        self.isAtFocusPlace = isAtFocusPlace
         self.placeReadAt = placeReadAt
-        self.savedPlaceCount = savedPlaceCount
+        self.nightPlaceCount = nightPlaceCount
+        self.focusPlaceCount = focusPlaceCount
         self.eyes = eyes
         self.visits = visits
         self.pausedUntil = pausedUntil
         self.rulesWithSelection = rulesWithSelection
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case recordedWaking, daylight, workout, meditation, healthReadAt
+        // The names these had before focus places existed.
+        case isAtNightPlace = "isAtSavedPlace"
+        case nightPlaceCount = "savedPlaceCount"
+        case isAtFocusPlace, focusPlaceCount, placeReadAt
+        case eyes, visits, pausedUntil, rulesWithSelection
+    }
+
+    public func placeCount(_ kind: PlaceKind) -> Int {
+        switch kind {
+        case .night: return nightPlaceCount
+        case .focus: return focusPlaceCount
+        }
+    }
+
+    /// Nil means not known yet.
+    public func isAtPlace(_ kind: PlaceKind) -> Bool? {
+        switch kind {
+        case .night: return isAtNightPlace
+        case .focus: return isAtFocusPlace
+        }
     }
 
     /// Missing keys take their defaults, so that adding a fact doesn't discard the saved ones.
@@ -55,9 +85,11 @@ public struct Facts: Codable, Hashable, Sendable {
             workout: try values.decodeIfPresent(TimeInterval.self, forKey: .workout),
             meditation: try values.decodeIfPresent(TimeInterval.self, forKey: .meditation),
             healthReadAt: try values.decodeIfPresent(Date.self, forKey: .healthReadAt),
-            isAtSavedPlace: try values.decodeIfPresent(Bool.self, forKey: .isAtSavedPlace),
+            isAtNightPlace: try values.decodeIfPresent(Bool.self, forKey: .isAtNightPlace),
+            isAtFocusPlace: try values.decodeIfPresent(Bool.self, forKey: .isAtFocusPlace),
             placeReadAt: try values.decodeIfPresent(Date.self, forKey: .placeReadAt),
-            savedPlaceCount: try values.decodeIfPresent(Int.self, forKey: .savedPlaceCount) ?? 0,
+            nightPlaceCount: try values.decodeIfPresent(Int.self, forKey: .nightPlaceCount) ?? 0,
+            focusPlaceCount: try values.decodeIfPresent(Int.self, forKey: .focusPlaceCount) ?? 0,
             eyes: try values.decodeIfPresent(EyesState.self, forKey: .eyes) ?? EyesState(),
             visits: try values.decodeIfPresent([String: Visit].self, forKey: .visits) ?? [:],
             pausedUntil: try values.decodeIfPresent([RuleID: Date].self, forKey: .pausedUntil) ?? [:],
