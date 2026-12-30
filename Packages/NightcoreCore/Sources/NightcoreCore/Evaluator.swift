@@ -9,7 +9,7 @@ public enum Evaluator {
             clock: WakingClock(recordedWaking: facts.recordedWaking, now: now, calendar: calendar)
         )
         let evaluated = rule.conditions.map { context.evaluate($0) }
-        let results = evaluated.map(\.result)
+        let results = evaluated.map { $0.result }
 
         if let until = facts.pausedUntil[rule.id], until > now {
             return RuleResult(rule: rule, status: .paused(until: until), conditions: results, nextChange: until)
@@ -22,7 +22,7 @@ public enum Evaluator {
             rule: rule,
             status: isBlocking ? .blocking : .clear,
             conditions: results,
-            nextChange: evaluated.flatMap(\.changes).filter { $0 > now }.min()
+            nextChange: evaluated.flatMap { $0.changes }.filter { $0 > now }.min()
         )
     }
 
@@ -98,14 +98,11 @@ private struct Context {
     }
 
     private func place(_ condition: Condition) -> Evaluated {
-        switch facts.isAtSavedPlace {
-        case true?:
-            return answer(condition, .met, "At a saved place")
-        case false?:
-            return answer(condition, .notMet, "Away from your saved places")
-        case nil:
+        guard let isThere = facts.isAtSavedPlace else {
             return answer(condition, .unknown, "Location not known yet")
         }
+        let text = isThere ? "At a saved place" : "Away from your saved places"
+        return answer(condition, isThere ? .met : .notMet, text)
     }
 
     private func awake(_ condition: Condition, limit: TimeInterval) -> Evaluated {

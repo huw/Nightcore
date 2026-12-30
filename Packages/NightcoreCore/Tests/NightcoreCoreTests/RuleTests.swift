@@ -1,0 +1,131 @@
+import Foundation
+import NightcoreCore
+import XCTest
+
+final class RuleTests: XCTestCase {
+    func testLeavingHomeAtTwoUnblocks() {
+        var facts = setUpFacts(readAt: at(10, 2))
+        XCTAssertEqual(evaluate(.night, facts, at(10, 2)).status, .blocking)
+        facts.isAtSavedPlace = false
+        XCTAssertEqual(evaluate(.night, facts, at(10, 2)).status, .clear)
+    }
+
+    func testArrivingHomeAtOneBlocks() {
+        var facts = setUpFacts(readAt: at(10, 1))
+        facts.isAtSavedPlace = false
+        XCTAssertEqual(evaluate(.night, facts, at(10, 0, 50)).status, .clear)
+        facts.isAtSavedPlace = true
+        XCTAssertEqual(evaluate(.night, facts, at(10, 1)).status, .blocking)
+    }
+
+    func testWakingAtAFriendsTriggersMorningButNotNight() {
+        var facts = setUpFacts(readAt: at(10, 7, 30))
+        facts.recordedWaking = at(10, 7)
+        facts.isAtSavedPlace = false
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 7, 30)).status, .blocking)
+        XCTAssertEqual(evaluate(.night, facts, at(10, 7, 30)).status, .clear)
+    }
+
+    func testNoSleepDataRunsMorningFromNineToEleven() {
+        let facts = setUpFacts(readAt: at(10, 9))
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 8, 59)).status, .clear)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9)).status, .blocking)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 10, 59)).status, .blocking)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 11)).status, .clear)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9)).nextChange, at(10, 11))
+    }
+
+    func testEarlyWorkoutWithNoSleepDataCounts() {
+        var facts = setUpFacts(readAt: at(10, 9, 30))
+        let clock = WakingClock(recordedWaking: nil, now: at(10, 9, 30), calendar: london)
+        XCTAssertEqual(clock.healthWindowStart, at(10, 4))
+        facts.workout = minutes(30)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 9, 30)).status, .clear)
+    }
+
+    func testWorkoutsAddUp() {
+        var facts = setUpFacts(readAt: at(10, 12))
+        facts.workout = minutes(15)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 12)).status, .blocking)
+        facts.workout = minutes(15) + minutes(15)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 12)).status, .clear)
+    }
+
+    func testMeditationAloneClearsEarnTheFeeds() {
+        var facts = setUpFacts(readAt: at(10, 12))
+        facts.meditation = minutes(10)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 12)).status, .clear)
+    }
+
+    func testDaylightOrTwoHoursClearsMorning() {
+        var facts = setUpFacts(readAt: at(10, 9, 30))
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9, 30)).status, .blocking)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 11)).status, .clear)
+        facts.daylight = minutes(20)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9, 30)).status, .clear)
+    }
+
+    func testYesterdaysWorkoutStopsCountingAfterWaking() {
+        var facts = setUpFacts(readAt: at(10, 20))
+        facts.recordedWaking = at(10, 7)
+        facts.workout = minutes(45)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 23)).status, .clear)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(11, 1)).status, .clear)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(11, 9)).status, .blocking)
+        facts.recordedWaking = at(11, 7)
+        XCTAssertEqual(evaluate(.earnFeeds, facts, at(11, 7, 1)).status, .blocking)
+    }
+
+    func testTotalsReadBeforeTheAssumedWakingGoStale() {
+        var facts = setUpFacts(readAt: at(11, 8))
+        facts.workout = minutes(45)
+        let result = evaluate(.earnFeeds, facts, at(11, 9))
+        XCTAssertEqual(result.status, .blocking)
+        XCTAssertEqual(result.conditions.first?.check, .unknown)
+    }
+
+    func testUnknownHealthDataBlocks() {
+        var facts = setUpFacts(readAt: at(10, 12))
+        facts.workout = nil
+        facts.meditation = nil
+        facts.healthReadAt = nil
+        let result = evaluate(.earnFeeds, facts, at(10, 12))
+        XCTAssertEqual(result.status, .blocking)
+        XCTAssertEqual(result.conditions.map { $0.check }, [.unknown, .unknown])
+        XCTAssertEqual(result.conditions.first?.explanation, "No workout data yet")
+    }
+
+    func testExplanations() {
+        let facts = setUpFacts(readAt: at(10, 10, 12))
+        let result = evaluate(.morning, facts, at(10, 10, 12))
+        XCTAssertEqual(result.conditions.first?.explanation, "Awake for 1 h 12 min of 2 h")
+    }
+
+    func testMissingSetUpDoesNotBlockAndPauseWins() {
+        var facts = setUpFacts(readAt: at(10, 23))
+        facts.savedPlaceCount = 0
+        facts.rulesWithSelection = []
+        XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .needsSetup)
+        XCTAssertEqual(evaluate(.slowFeeds, facts, at(10, 23)).status, .needsSetup)
+        facts.pausedUntil[.night] = at(11, 0)
+        XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .paused(until: at(11, 0)))
+    }
+
+    func testPauseLastsOneHour() {
+        var facts = setUpFacts(readAt: at(10, 23))
+        let until = at(10, 23).addingTimeInterval(RuleSettings.current.pauseLength)
+        facts.pausedUntil[.night] = until
+        let paused = evaluate(.night, facts, at(10, 23, 59))
+        XCTAssertEqual(paused.status, .paused(until: at(11, 0)))
+        XCTAssertEqual(paused.nextChange, at(11, 0))
+        XCTAssertEqual(evaluate(.night, facts, at(11, 0)).status, .blocking)
+    }
+
+    func testFactsSurviveEncodingAndMissingKeys() throws {
+        var facts = setUpFacts(readAt: at(10, 23))
+        facts.pausedUntil[.night] = at(11, 0)
+        let decoded = try JSONDecoder().decode(Facts.self, from: JSONEncoder().encode(facts))
+        XCTAssertEqual(decoded, facts)
+        XCTAssertEqual(try JSONDecoder().decode(Facts.self, from: Data("{}".utf8)), Facts())
+    }
+}
