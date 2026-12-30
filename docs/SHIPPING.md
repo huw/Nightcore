@@ -97,6 +97,8 @@ To get the text of the `.p8` file, open it with any text editor. On an iPad or i
 
 Every push to `main` or a `preview/` branch uploads a build. To do it by hand, open the repository's **Actions** tab, choose **TestFlight**, then **Run workflow**, and pick the branch. The build appears in TestFlight a little while after the run goes green.
 
+TestFlight builds expire after 90 days, so `main` is also built and uploaded on the 3rd of every month. Keep `main` up to date: otherwise the monthly build is newer than your latest `preview/` build, but with older code. GitHub turns schedules off in public repositories after 60 days without activity, so each monthly run turns its own schedule on again. If the monthly builds stop, turn **TestFlight** back on in the **Actions** tab.
+
 - The first run after Apple approves you is the first real test of signing. If it fails, share the run's link.
 - Until the three secrets are there, the upload is skipped with a notice.
 - Put `[skip testflight]` in a commit message to check that it compiles without uploading, or `[skip ci]` to run nothing.
