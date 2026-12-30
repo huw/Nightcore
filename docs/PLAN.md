@@ -22,7 +22,7 @@ Each rule has its **own** app selection. Nothing is shared between them.
 
 ### Unknown facts
 
-A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, so a rule fails closed. Pausing always works. A rule with missing setup (no apps picked for an "only" rule, no saved place for Night) is `.needsSetup` and does not block.
+A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, so a rule fails closed. Pausing always works. A rule with missing setup (its app list not yet confirmed, including an empty allowlist nobody has opened, or no saved place for Night) is `.needsSetup` and does not block.
 
 ### Waking
 

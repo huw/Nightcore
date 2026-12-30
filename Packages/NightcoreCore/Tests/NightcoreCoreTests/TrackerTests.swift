@@ -54,9 +54,10 @@ final class TrackerTests: XCTestCase {
 
     func testStartBreakClearsAtOnceAfterFiveMinutes() {
         let due = used(6)
+        let facts = Facts(eyes: due, rulesWithSelection: [.eyes])
         XCTAssertEqual(EyesTracker.startBreak(due, now: at(10, 12, 35)).effect, .clear)
-        XCTAssertEqual(evaluate(.eyes, Facts(eyes: due), at(10, 12, 34)).status, .blocking)
-        XCTAssertEqual(evaluate(.eyes, Facts(eyes: due), at(10, 12, 35)).status, .clear)
+        XCTAssertEqual(evaluate(.eyes, facts, at(10, 12, 34)).status, .blocking)
+        XCTAssertEqual(evaluate(.eyes, facts, at(10, 12, 35)).status, .clear)
     }
 
     func testVisit() {
