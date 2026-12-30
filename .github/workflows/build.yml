@@ -1,0 +1,81 @@
+name: Build
+
+# A compile check only. Xcode Cloud builds and ships the app.
+on:
+  push:
+    branches:
+      - main
+      - "preview/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Package tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test NightcoreCore
+        run: swift test
+        working-directory: Packages/NightcoreCore
+
+  build:
+    name: Simulator build
+    needs: test
+    # macOS minutes are expensive, so keep this to a single job.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          best_version=0
+          best_app=
+          for app in /Applications/Xcode*.app; do
+            [ -L "$app" ] && continue
+            developer="$app/Contents/Developer"
+            sdk=$(DEVELOPER_DIR="$developer" xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null) || continue
+            # Skip SDKs older than the deployment target, 26.5.
+            [ "$(printf '%s\n' 26.5 "$sdk" | sort -V | head -n 1)" = 26.5 ] || continue
+            version=$(DEVELOPER_DIR="$developer" xcodebuild -version | awk '/^Xcode/ { print $2 }')
+            if [ "$(printf '%s\n' "$best_version" "$version" | sort -V | tail -n 1)" = "$version" ]; then
+              best_version=$version
+              best_app=$app
+            fi
+          done
+          if [ -z "$best_app" ]; then
+            echo "::error::No installed Xcode has an iOS 26.5 or later SDK"
+            exit 1
+          fi
+          echo "Using $best_app (Xcode $best_version)"
+          echo "DEVELOPER_DIR=$best_app/Contents/Developer" >> "$GITHUB_ENV"
+
+      - name: Build for the simulator
+        run: |
+          status=0
+          xcodebuild build \
+            -project Nightcore.xcodeproj \
+            -scheme Nightcore \
+            -destination "generic/platform=iOS Simulator" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
+          echo "Errors and warnings:"
+          grep -E '(^|: |^xcodebuild: )(fatal error|error|warning):|^\*\* BUILD|^The following build commands failed|^Testing failed' \
+            "$RUNNER_TEMP/build.log" | awk '!seen[$0]++' || true
+          # Some failures print no "error:" line, so show the end of the log too.
+          if [ "$status" -ne 0 ]; then
+            echo "Last 40 lines of the log:"
+            tail -n 40 "$RUNNER_TEMP/build.log"
+          fi
+          exit "$status"

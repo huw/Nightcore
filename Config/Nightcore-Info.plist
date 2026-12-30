@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Nightcore reads your sleep, time in daylight, workouts and mindful minutes to decide which apps to shield.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Nightcore does not write anything to Health.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Nightcore uses your location in the background to tell when you arrive at or leave a saved place, so its rules stay right. Your places never leave this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Nightcore uses your location to add places and to tell whether you are at one. Your places never leave this device.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+</dict>
+</plist>
