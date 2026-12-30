@@ -1,6 +1,7 @@
 import Foundation
 import ManagedSettings
 import ManagedSettingsUI
+import SwiftUI
 import UIKit
 
 /// How a shield looks. Reads stored state and never changes it.
@@ -41,20 +42,41 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let rules = results.map(\.rule.id.rawValue).joined(separator: " ")
         EventLog.write("shield configuration for \(target.kind): \(rules.isEmpty ? "no rules" : rules)")
 
-        let indigo = UIColor(red: 0.09, green: 0.07, blue: 0.22, alpha: 1)
-        let symbol = UIImage(
-            systemName: "moon.stars.fill",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 56)
-        )
         return ShieldConfiguration(
             backgroundBlurStyle: .systemChromeMaterialDark,
-            backgroundColor: indigo,
-            icon: symbol?.withTintColor(.white, renderingMode: .alwaysOriginal),
+            backgroundColor: UIColor(Ultraviolet.darkBreak),
+            icon: Self.icon,
             title: ShieldConfiguration.Label(text: content.title, color: .white),
             subtitle: ShieldConfiguration.Label(text: content.subtitle, color: .white),
             primaryButtonLabel: ShieldConfiguration.Label(text: content.primary, color: .white),
-            primaryButtonBackgroundColor: .systemIndigo,
+            primaryButtonBackgroundColor: UIColor(Ultraviolet.button),
             secondaryButtonLabel: content.secondary.map { ShieldConfiguration.Label(text: $0, color: .white) }
         )
     }
+
+    /// The headphones with their gradient. Shields take a flat image, so it is drawn here.
+    private static let icon: UIImage? = {
+        guard let symbol = UIImage(named: "CatHeadphones")?.withRenderingMode(.alwaysTemplate) else {
+            EventLog.write("shield configuration: the symbol is missing")
+            return nil
+        }
+        let bounds = CGRect(x: 0, y: 0, width: 80, height: 80)
+        return UIGraphicsImageRenderer(bounds: bounds).image { context in
+            UIColor.black.setFill()
+            symbol.draw(in: bounds)
+            let colors = Ultraviolet.symbolColors.map { UIColor($0).cgColor } as CFArray
+            let space = CGColorSpace(name: CGColorSpace.displayP3)
+            guard let gradient = CGGradient(colorsSpace: space, colors: colors, locations: nil) else {
+                return
+            }
+            // Only colours what the symbol already covers.
+            context.cgContext.setBlendMode(.sourceIn)
+            context.cgContext.drawLinearGradient(
+                gradient,
+                start: .zero,
+                end: CGPoint(x: 0, y: bounds.maxY),
+                options: []
+            )
+        }.withRenderingMode(.alwaysOriginal)
+    }()
 }

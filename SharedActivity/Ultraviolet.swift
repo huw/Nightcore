@@ -8,10 +8,13 @@ enum Ultraviolet {
         p3(0.395, 0.225, 0.994), p3(0.297, 0.220, 0.983), p3(0.177, 0.222, 0.960),
     ])
     /// For the symbol on black or near-black.
-    static let symbol = gradient([
+    static let symbolColors = [
         p3(0.813, 0.282, 0.982), p3(0.703, 0.271, 0.995), p3(0.593, 0.257, 0.997), p3(0.505, 0.285, 0.997),
         p3(0.432, 0.320, 0.998), p3(0.360, 0.351, 0.998), p3(0.269, 0.372, 0.993),
-    ])
+    ]
+    static let symbol = gradient(symbolColors)
+    /// The light accent, for a filled button with white text.
+    static let button = p3(0.549, 0.207, 0.989)
     static let accentOnDark = p3(0.857, 0.463, 0.995)
     static let darkActivity = Color(.sRGB, red: 0x14 / 255, green: 0x0E / 255, blue: 0x22 / 255)
 

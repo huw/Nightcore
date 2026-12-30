@@ -26,7 +26,7 @@ The shields for the six rules, Rule, Places, Set-up, Diagnostics and iPad widths
 | `SharedActivity/Symbols.xcassets/CatHeadphones.imageset` | The flat symbol: a vector template image, so it takes any foreground style |
 | `docs/design/icon-layers` | The icon's flat shapes, back to front, for building a layered icon in Icon Composer |
 
-The app and the Live Activity share the symbol. The shield extensions don't include `SharedActivity`, so they will need it added when their design is settled.
+The app, the Live Activity and the shields share the symbol.
 
 The icons are flat images with the glass look drawn in. A layered `.icon` file would let the system draw real Liquid Glass, but it needs Icon Composer on a Mac. If you build one, use the shapes in `icon-layers` with the background gradient below, and turn off anything that doubles the shading.
 

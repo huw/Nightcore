@@ -17,8 +17,6 @@ final class BreakController {
     @ObservationIgnored private var countdown: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
-    private static let notificationID = "breakOver"
-
     func show() {
         isPresented = true
         sync()
@@ -79,7 +77,7 @@ final class BreakController {
             // Cleared early by something else, so the notification would now be late.
             if interval.upperBound > Date() {
                 UNUserNotificationCenter.current()
-                    .removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+                    .removePendingNotificationRequests(withIdentifiers: [BreakNotification.id])
             }
             self.interval = nil
         }
@@ -125,16 +123,7 @@ final class BreakController {
     /// Scheduled up front so it arrives even if iOS suspends the app. iOS doesn't show
     /// it while the app is in front.
     private func scheduleNotification(at date: Date) {
-        let content = UNMutableNotificationContent()
-        content.title = "Break over"
-        content.body = "You can go back to your apps."
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: max(1, date.timeIntervalSinceNow),
-            repeats: false
-        )
-        let request = UNNotificationRequest(identifier: Self.notificationID, content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request) { error in
+        UNUserNotificationCenter.current().add(BreakNotification.request(at: date)) { error in
             if let error {
                 EventLog.write("BreakController: notification failed: \(error)")
             }

@@ -169,10 +169,10 @@ Every callback re-reads state and checks the wall clock. Callbacks can be early,
 
 | Rule | Primary | Secondary |
 |---|---|---|
-| Night | OK (`.close`) | Open Nightcore |
+| Night | OK (`.close`) | none |
 | Morning, Earn the feeds | Check now: opens the app, which reads Health and refreshes | OK |
-| Eyes | Start break, or clears at once if already rested | Open Nightcore |
-| Focus | OK | Open Nightcore |
+| Eyes | Start break, or clears at once if already rested. Tries to start the Live Activity itself, and opens the app to do it if iOS refuses | none |
+| Focus | OK | none |
 | Slow the feeds | Wait 15 s, then Open | OK |
 
 Opening the app uses `.openParentalControlsApp`. Before returning it, write a `PendingAction` with a timestamp to the App Group. The app acts on it when it becomes active and ignores it after 2 min.

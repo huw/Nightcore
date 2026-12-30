@@ -10,6 +10,8 @@ struct EndVisitIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         ShieldEngine.endVisits()
+        // The refresh is on a queue, and iOS may suspend the app once this returns.
+        await AppModel.shared.refreshAndWait(reason: "shortcut")
         AppModel.shared.reload()
         return .result()
     }
@@ -54,6 +56,8 @@ struct PauseRuleIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         ShieldEngine.pause(rule.ruleID)
+        // The refresh is on a queue, and iOS may suspend the app once this returns.
+        await AppModel.shared.refreshAndWait(reason: "shortcut")
         AppModel.shared.reload()
         return .result()
     }

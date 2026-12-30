@@ -1,6 +1,7 @@
 import Foundation
 import NightcoreCore
 import Observation
+import UIKit
 
 /// What the screens show, reloaded from the shared state.
 @MainActor
@@ -60,9 +61,17 @@ final class AppModel {
         BreakController.shared.sync()
     }
 
+    /// Returns straight away. The shields follow, and the app is kept running until they have.
     func refresh(reason: String) {
-        ShieldEngine.refresh(reason: reason)
         reload()
+        Task { await refreshAndWait(reason: reason) }
+    }
+
+    func refreshAndWait(reason: String) async {
+        let task = UIApplication.shared.beginBackgroundTask(withName: "refresh")
+        await ShieldEngine.refreshAndWait(reason: reason)
+        reload()
+        UIApplication.shared.endBackgroundTask(task)
     }
 
     func becameActive() {
@@ -86,12 +95,12 @@ final class AppModel {
 
     func readHealth(reason: String) async {
         await HealthService.shared.read(reason: reason)
-        refresh(reason: reason)
+        await refreshAndWait(reason: reason)
     }
 
     private func checkNow(rule id: RuleID?) async {
         let didRead = await HealthService.shared.read(reason: "check now")
-        refresh(reason: "check now")
+        await refreshAndWait(reason: "check now")
 
         // "Slow the feeds" is always blocking; its shield has its own way through.
         let blocking = results.filter { $0.status == .blocking && $0.rule.id != .slowFeeds }

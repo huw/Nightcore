@@ -14,7 +14,7 @@ Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no M
 ## Shields and buttons
 
 - [ ] Each rule shows the right title, text and buttons.
-- [ ] "Open Nightcore" and "Check now" open the app, and it does the right thing when it gets there.
+- [ ] "Check now" opens the app, and it does the right thing when it gets there.
 - [ ] With several rules blocking one app, the shield shows the hardest to clear: night, focus, morning, earn the feeds, eyes, then slow the feeds.
 - [ ] "Turn off for 1 hour" clears the shield, and the rule comes back by itself with the app closed.
 

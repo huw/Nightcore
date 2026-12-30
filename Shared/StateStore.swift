@@ -12,7 +12,8 @@ enum StateStore {
 
     @discardableResult
     static func update(_ body: (inout Facts) -> Void) -> Facts {
-        FileLock.withLock("facts") {
+        // iOS can suspend a process that holds the lock, so never wait for good.
+        FileLock.withLock("facts", timeout: 2) {
             let loaded = load()
             var facts = loaded.facts
             let before = facts

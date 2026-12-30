@@ -447,6 +447,7 @@
 			fileSystemSynchronizedGroups = (
 				DD7C00000000000000000005 /* NightcoreShieldConfiguration */,
 				DD7C00000000000000000002 /* Shared */,
+				DD7C00000000000000000003 /* SharedActivity */,
 			);
 			name = NightcoreShieldConfiguration;
 			packageProductDependencies = (
@@ -471,6 +472,7 @@
 			fileSystemSynchronizedGroups = (
 				DD7C00000000000000000006 /* NightcoreShieldAction */,
 				DD7C00000000000000000002 /* Shared */,
+				DD7C00000000000000000003 /* SharedActivity */,
 			);
 			name = NightcoreShieldAction;
 			packageProductDependencies = (

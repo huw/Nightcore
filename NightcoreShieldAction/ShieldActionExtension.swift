@@ -1,6 +1,8 @@
+import ActivityKit
 import Foundation
 import ManagedSettings
 import NightcoreCore
+import UserNotifications
 
 /// The shield buttons. A response of `.defer` redraws the shield, which also takes it
 /// away if nothing is shielding the app any more.
@@ -47,7 +49,7 @@ class ShieldActionExtension: ShieldActionDelegate {
             EventLog.write("shield \(button) on \(target.kind): nothing blocks it now, redrawing")
             return .defer
         }
-        let response = isPrimary ? primary(rule, target: target) : secondary(rule)
+        let response = isPrimary ? primary(rule, target: target) : .close
         EventLog.write("shield \(button) on \(target.kind) for \(rule.rawValue): \(response.logName)")
         return response
     }
@@ -60,10 +62,10 @@ class ShieldActionExtension: ShieldActionDelegate {
             return openApp(.checkNow, rule: rule)
         case .eyes:
             // Nil means the break had already happened, and the refresh has cleared it.
-            guard ShieldEngine.startBreak() != nil else {
+            guard let end = ShieldEngine.startBreak() else {
                 return .defer
             }
-            return openApp(.startBreak, rule: rule)
+            return startActivity(endingAt: end) ? .defer : openApp(.startBreak, rule: rule)
         case .slowFeeds:
             // Redraws either way: to say when it opens, or to lift the shield.
             _ = ShieldEngine.tapVisit(target)
@@ -71,13 +73,26 @@ class ShieldActionExtension: ShieldActionDelegate {
         }
     }
 
-    private func secondary(_ rule: RuleID) -> ShieldActionResponse {
-        switch rule {
-        case .night, .focus, .eyes:
-            return openApp(.open, rule: rule)
-        case .morning, .earnFeeds, .slowFeeds:
-            return .close
+    /// Apple says only the app can start a Live Activity. If iOS refuses, the app is opened to do it.
+    private func startActivity(endingAt end: Date) -> Bool {
+        if Activity<BreakActivityAttributes>.activities.contains(where: { $0.content.state.endsAt == end }) {
+            return true
         }
+        let start = end.addingTimeInterval(-RuleSettings.current.breakLength)
+        let state = BreakActivityAttributes.ContentState(startedAt: start, endsAt: end)
+        do {
+            _ = try Activity.request(
+                attributes: BreakActivityAttributes(),
+                content: ActivityContent(state: state, staleDate: end),
+                pushType: nil
+            )
+        } catch {
+            EventLog.write("shield: Live Activity refused: \(error)")
+            return false
+        }
+        EventLog.write("shield: Live Activity started")
+        UNUserNotificationCenter.current().add(BreakNotification.request(at: end))
+        return true
     }
 
     private func openApp(_ kind: PendingAction.Kind, rule: RuleID) -> ShieldActionResponse {

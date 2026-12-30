@@ -34,14 +34,14 @@ enum ShieldText {
                 subtitle: "It's night. Opens when you wake, or at \(end). Also opens away from your night places."
                     + also,
                 primary: "OK",
-                secondary: "Open Nightcore"
+                secondary: nil
             )
         case .focus:
             return Content(
                 title: title,
                 subtitle: "Opens when you leave this focus place." + also,
                 primary: "OK",
-                secondary: "Open Nightcore"
+                secondary: nil
             )
         case .morning:
             let end = result.nextChange.map { ", or at \(NightcoreFormat.time($0, calendar: calendar))" } ?? ""
@@ -63,7 +63,7 @@ enum ShieldText {
                 title: title,
                 subtitle: eyesSubtitle(facts.eyes, now: now, calendar: calendar) + also,
                 primary: "Start break",
-                secondary: "Open Nightcore"
+                secondary: nil
             )
         case .slowFeeds:
             return visitContent(title: title, visit: visit, now: now, calendar: calendar)

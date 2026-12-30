@@ -9,7 +9,35 @@ enum ShieldEngine {
     /// Apple's cap on shielded tokens and on exceptions.
     private static let tokenLimit = 50
 
+    private static let queue = DispatchQueue(label: "cool.huw.nightcore.refresh", qos: .userInitiated)
+
+    /// Waits for locks and for iOS, so on the main thread it is handed to a queue instead.
     static func refresh(reason: String) {
+        if Thread.isMainThread && EventLog.Source.current == .app {
+            queue.async { refreshNow(reason: reason) }
+        } else {
+            refreshNow(reason: reason)
+        }
+    }
+
+    /// Returns once the shields are up to date, without blocking the caller's thread.
+    static func refreshAndWait(reason: String) async {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                refreshNow(reason: reason)
+                continuation.resume()
+            }
+        }
+    }
+
+    private static func refreshNow(reason: String) {
+        let started = Date()
+        defer {
+            let took = Date().timeIntervalSince(started)
+            if took > 1 {
+                EventLog.write("refresh (\(reason)): slow, took \(String(format: "%.1f", took)) s")
+            }
+        }
         FileLock.withLock("refresh", timeout: 3) {
             let now = Date()
             let calendar = Calendar.current
