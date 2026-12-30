@@ -158,10 +158,8 @@ enum ShieldEngine {
 
     /// Brings stored facts up to date with the clock.
     private static func tidy(now: Date, calendar: Calendar) {
-        let selected = Set(RuleID.allCases.filter { !SelectionStore.selection(for: $0).isEmpty })
         let expiry = RuleSettings.current.waitExpiry
         StateStore.update { facts in
-            facts.rulesWithSelection = selected
             facts.pausedUntil = facts.pausedUntil.filter { $0.value > now }
             facts.visits = facts.visits.filter { _, visit in
                 if let end = visit.endsAt {

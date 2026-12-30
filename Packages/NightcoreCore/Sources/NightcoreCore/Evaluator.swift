@@ -27,7 +27,8 @@ public enum Evaluator {
     }
 
     private static func needsSetup(_ rule: Rule, facts: Facts) -> Bool {
-        if rule.coverage == .only && !facts.rulesWithSelection.contains(rule.id) {
+        // An unconfirmed allowlist is empty, and would shield nearly everything.
+        if !facts.rulesWithSelection.contains(rule.id) {
             return true
         }
         return rule.conditions.contains(.atSavedPlace) && facts.savedPlaceCount == 0

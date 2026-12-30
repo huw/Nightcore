@@ -13,7 +13,9 @@ enum SelectionStore {
     static func save(_ selection: FamilyActivitySelection, for id: RuleID) {
         store(selection, key: "selection.\(id.rawValue)")
         StateStore.update { facts in
-            if selection.isEmpty {
+            // An empty allowlist is a real choice, but an empty list of apps to block isn't.
+            let isAllowlist = nightcoreRules.first { $0.id == id }?.coverage == .everythingExcept
+            if selection.isEmpty && !isAllowlist {
                 facts.rulesWithSelection.remove(id)
             } else {
                 facts.rulesWithSelection.insert(id)
