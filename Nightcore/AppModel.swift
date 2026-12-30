@@ -12,8 +12,8 @@ final class AppModel {
 
     static let shared = AppModel()
 
-    private(set) var facts = StateStore.read()
-    private(set) var results = ShieldEngine.results()
+    private(set) var facts: Facts = StateStore.read()
+    private(set) var results: [RuleResult] = ShieldEngine.results()
     var checkResult: CheckResult?
     var isShowingCheckResult = false
 
