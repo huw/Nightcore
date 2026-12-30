@@ -1,4 +1,5 @@
 import CoreLocation
+import NightcoreCore
 import SwiftUI
 
 struct PlacesView: View {
@@ -17,7 +18,7 @@ struct PlacesView: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(place.name)
-                            Text("\(Int(place.radius)) m radius")
+                            Text("\(place.kind.name) · \(Int(place.radius)) m radius")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -30,7 +31,7 @@ struct PlacesView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("The Night rule only blocks at a saved place. Places stay on this device.")
+                Text("Night only blocks at night places, and Focus only at focus places. Places stay on this device.")
             }
 
             Section {
@@ -78,7 +79,8 @@ struct PlacesView: View {
         draft = Place(
             name: defaultName,
             latitude: location.coordinate.latitude,
-            longitude: location.coordinate.longitude
+            longitude: location.coordinate.longitude,
+            kind: defaultKind
         )
     }
 
@@ -88,6 +90,11 @@ struct PlacesView: View {
 
     private func mapDraft() -> Place {
         let start = service.places.first?.coordinate ?? CLLocationCoordinate2D(latitude: 0, longitude: 0)
-        return Place(name: defaultName, latitude: start.latitude, longitude: start.longitude)
+        return Place(name: defaultName, latitude: start.latitude, longitude: start.longitude, kind: defaultKind)
+    }
+
+    /// Home comes first, so later places are more likely to be for focus.
+    private var defaultKind: PlaceKind {
+        service.places.isEmpty ? .night : .focus
     }
 }

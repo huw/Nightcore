@@ -16,7 +16,7 @@ struct EndVisitIntent: AppIntent {
 }
 
 enum RuleChoice: String, AppEnum {
-    case eyes, night, morning, earnFeeds, slowFeeds
+    case eyes, night, morning, earnFeeds, focus, slowFeeds
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Rule"
     static let caseDisplayRepresentations: [RuleChoice: DisplayRepresentation] = [
@@ -24,6 +24,7 @@ enum RuleChoice: String, AppEnum {
         .night: "Night",
         .morning: "Morning",
         .earnFeeds: "Earn the feeds",
+        .focus: "Focus",
         .slowFeeds: "Slow the feeds",
     ]
 
@@ -33,6 +34,7 @@ enum RuleChoice: String, AppEnum {
         case .night: return .night
         case .morning: return .morning
         case .earnFeeds: return .earnFeeds
+        case .focus: return .focus
         case .slowFeeds: return .slowFeeds
         }
     }

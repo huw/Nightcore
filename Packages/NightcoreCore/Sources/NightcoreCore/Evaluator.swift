@@ -31,7 +31,12 @@ public enum Evaluator {
         if !facts.rulesWithSelection.contains(rule.id) {
             return true
         }
-        return rule.conditions.contains(.atSavedPlace) && facts.savedPlaceCount == 0
+        return rule.conditions.contains { condition in
+            guard case let .atPlace(kind) = condition else {
+                return false
+            }
+            return facts.placeCount(kind) == 0
+        }
     }
 }
 
@@ -50,8 +55,8 @@ private struct Context {
             return eyes(condition, limit: limit)
         case .night:
             return night(condition)
-        case .atSavedPlace:
-            return place(condition)
+        case let .atPlace(kind):
+            return place(condition, kind: kind)
         case let .awake(limit):
             return awake(condition, limit: limit)
         case let .daylight(limit):
@@ -98,11 +103,11 @@ private struct Context {
         return answer(condition, .notMet, text, changes: [start])
     }
 
-    private func place(_ condition: Condition) -> Evaluated {
-        guard let isThere = facts.isAtSavedPlace else {
+    private func place(_ condition: Condition, kind: PlaceKind) -> Evaluated {
+        guard let isThere = facts.isAtPlace(kind) else {
             return answer(condition, .unknown, "Location not known yet")
         }
-        let text = isThere ? "At a saved place" : "Away from your saved places"
+        let text = isThere ? "At a \(kind.rawValue) place" : "Away from your \(kind.rawValue) places"
         return answer(condition, isThere ? .met : .notMet, text)
     }
 

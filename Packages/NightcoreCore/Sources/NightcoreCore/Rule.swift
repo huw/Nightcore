@@ -1,7 +1,7 @@
 import Foundation
 
 public enum RuleID: String, Codable, CaseIterable, Sendable {
-    case eyes, night, morning, earnFeeds, slowFeeds
+    case eyes, night, morning, earnFeeds, focus, slowFeeds
 }
 
 public enum Coverage: Hashable, Sendable {

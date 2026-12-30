@@ -15,7 +15,7 @@ Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no M
 
 - [ ] Each rule shows the right title, text and buttons.
 - [ ] "Open Nightcore" and "Check now" open the app, and it does the right thing when it gets there.
-- [ ] With several rules blocking one app, the shield shows the hardest to clear: night, morning, earn the feeds, eyes, then slow the feeds.
+- [ ] With several rules blocking one app, the shield shows the hardest to clear: night, focus, morning, earn the feeds, eyes, then slow the feeds.
 - [ ] "Turn off for 1 hour" clears the shield, and the rule comes back by itself with the app closed.
 
 ## Waking and time of day
@@ -35,6 +35,8 @@ Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no M
 ## Places
 
 - [ ] Arriving at or leaving a saved place updates Night with the app closed. Leaving home at 2 am should unlock.
+- [ ] Arriving at a focus place blocks the Focus apps within a few minutes with the app closed, and leaving unblocks them.
+- [ ] After updating, places saved earlier are still there, as night places.
 - [ ] This still works after a restart, and after swiping the app away.
 
 ## Eyes

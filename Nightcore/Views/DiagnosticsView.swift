@@ -60,6 +60,10 @@ struct DiagnosticsView: View {
         .onAppear { load() }
     }
 
+    private func answer(_ value: Bool?) -> String {
+        value.map { $0 ? "Yes" : "No" } ?? "Unknown"
+    }
+
     private var facts: [Entry] {
         let facts = AppModel.shared.facts
         let eyes = facts.eyes
@@ -69,9 +73,11 @@ struct DiagnosticsView: View {
             Entry(id: "Workouts", value: total(facts.workout)),
             Entry(id: "Meditation", value: total(facts.meditation)),
             Entry(id: "Health read", value: moment(facts.healthReadAt)),
-            Entry(id: "At a saved place", value: facts.isAtSavedPlace.map { $0 ? "Yes" : "No" } ?? "Unknown"),
+            Entry(id: "At a night place", value: answer(facts.isAtNightPlace)),
+            Entry(id: "At a focus place", value: answer(facts.isAtFocusPlace)),
             Entry(id: "Place read", value: moment(facts.placeReadAt)),
-            Entry(id: "Saved places", value: "\(facts.savedPlaceCount)"),
+            Entry(id: "Night places", value: "\(facts.nightPlaceCount)"),
+            Entry(id: "Focus places", value: "\(facts.focusPlaceCount)"),
             Entry(id: "Eyes counting since", value: moment(eyes.countingSince)),
             Entry(id: "Eyes use carried", value: NightcoreFormat.duration(eyes.carried)),
             Entry(id: "Eyes use since counting", value: NightcoreFormat.duration(eyes.lastTickUse)),

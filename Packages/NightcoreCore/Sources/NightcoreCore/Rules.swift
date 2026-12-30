@@ -1,6 +1,6 @@
 import Foundation
 
-/// The five rules. This is the file to edit.
+/// The six rules. This is the file to edit.
 ///
 /// An app is shielded if any rule covering it is blocking. A rule blocks while all of its
 /// conditions are true. For "or", write a second rule.
@@ -20,7 +20,7 @@ public let nightcoreRules: [Rule] = [
         coverage: .everythingExcept,
         conditions: [
             .night,
-            .atSavedPlace,
+            .atPlace(.night),
         ]
     ),
     Rule(
@@ -39,6 +39,14 @@ public let nightcoreRules: [Rule] = [
         conditions: [
             .workout(lessThan: 30 * 60),
             .meditation(lessThan: 10 * 60),
+        ]
+    ),
+    Rule(
+        id: .focus,
+        name: "Focus",
+        coverage: .only,
+        conditions: [
+            .atPlace(.focus),
         ]
     ),
     Rule(

@@ -17,15 +17,17 @@ func minutes(_ count: Double) -> TimeInterval {
     count * 60
 }
 
-/// Everything set up, at home, with health data read as zero at `readAt`.
+/// Everything set up, at home, away from the library, with health data read as zero at `readAt`.
 func setUpFacts(readAt: Date) -> Facts {
     Facts(
         daylight: 0,
         workout: 0,
         meditation: 0,
         healthReadAt: readAt,
-        isAtSavedPlace: true,
-        savedPlaceCount: 1,
+        isAtNightPlace: true,
+        isAtFocusPlace: false,
+        nightPlaceCount: 1,
+        focusPlaceCount: 1,
         rulesWithSelection: Set(RuleID.allCases)
     )
 }

@@ -1,4 +1,5 @@
 import MapKit
+import NightcoreCore
 import SwiftUI
 
 struct PlaceEditorView: View {
@@ -52,6 +53,16 @@ struct PlaceEditorView: View {
                         )
                     } footer: {
                         Text("Move the map to put the place at the centre.")
+                    }
+                    Section {
+                        Picker("Used for", selection: $place.kind) {
+                            ForEach(PlaceKind.allCases, id: \.self) { kind in
+                                Text(kind.name).tag(kind)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    } footer: {
+                        Text(place.kind.explanation)
                     }
                 }
             }

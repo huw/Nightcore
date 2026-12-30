@@ -6,24 +6,54 @@ final class RuleTests: XCTestCase {
     func testLeavingHomeAtTwoUnblocks() {
         var facts = setUpFacts(readAt: at(10, 2))
         XCTAssertEqual(evaluate(.night, facts, at(10, 2)).status, .blocking)
-        facts.isAtSavedPlace = false
+        facts.isAtNightPlace = false
         XCTAssertEqual(evaluate(.night, facts, at(10, 2)).status, .clear)
     }
 
     func testArrivingHomeAtOneBlocks() {
         var facts = setUpFacts(readAt: at(10, 1))
-        facts.isAtSavedPlace = false
+        facts.isAtNightPlace = false
         XCTAssertEqual(evaluate(.night, facts, at(10, 0, 50)).status, .clear)
-        facts.isAtSavedPlace = true
+        facts.isAtNightPlace = true
         XCTAssertEqual(evaluate(.night, facts, at(10, 1)).status, .blocking)
     }
 
     func testWakingAtAFriendsTriggersMorningButNotNight() {
         var facts = setUpFacts(readAt: at(10, 7, 30))
         facts.recordedWaking = at(10, 7)
-        facts.isAtSavedPlace = false
+        facts.isAtNightPlace = false
         XCTAssertEqual(evaluate(.morning, facts, at(10, 7, 30)).status, .blocking)
         XCTAssertEqual(evaluate(.night, facts, at(10, 7, 30)).status, .clear)
+    }
+
+    func testFocusBlocksOnlyAtAFocusPlaceAtAnyTime() {
+        var facts = setUpFacts(readAt: at(10, 14))
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 14)).status, .clear)
+        facts.isAtFocusPlace = true
+        facts.isAtNightPlace = false
+        facts.workout = minutes(60)
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 14)).status, .blocking)
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 23)).status, .blocking)
+        XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .clear)
+    }
+
+    func testFocusNeedsAFocusPlaceAndBlocksWhileLocationIsUnknown() {
+        var facts = setUpFacts(readAt: at(10, 14))
+        facts.isAtFocusPlace = nil
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 14)).status, .blocking)
+        facts.focusPlaceCount = 0
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 14)).status, .needsSetup)
+        XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .blocking)
+    }
+
+    func testFactsSavedBeforeFocusPlacesStillLoad() throws {
+        let saved = Data(#"{"isAtSavedPlace": true, "savedPlaceCount": 2}"#.utf8)
+        let facts = try JSONDecoder().decode(Facts.self, from: saved)
+        XCTAssertEqual(facts.isAtNightPlace, true)
+        XCTAssertEqual(facts.nightPlaceCount, 2)
+        XCTAssertNil(facts.isAtFocusPlace)
+        XCTAssertEqual(facts.focusPlaceCount, 0)
+        XCTAssertEqual(try JSONDecoder().decode(Facts.self, from: JSONEncoder().encode(facts)), facts)
     }
 
     func testNoSleepDataRunsMorningFromNineToEleven() {
@@ -103,7 +133,7 @@ final class RuleTests: XCTestCase {
 
     func testMissingSetUpDoesNotBlockAndPauseWins() {
         var facts = setUpFacts(readAt: at(10, 23))
-        facts.savedPlaceCount = 0
+        facts.nightPlaceCount = 0
         facts.rulesWithSelection = []
         XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .needsSetup)
         XCTAssertEqual(evaluate(.slowFeeds, facts, at(10, 23)).status, .needsSetup)

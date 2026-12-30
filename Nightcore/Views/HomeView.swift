@@ -104,7 +104,7 @@ private struct RuleRow: View {
                     ? "Pick the apps to block."
                     : "Confirm which apps are always allowed."
             }
-            return "Add a saved place."
+            return result.rule.id == .focus ? "Add a focus place." : "Add a night place."
         }
         if case .paused = result.status {
             return "Turns itself back on."

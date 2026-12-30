@@ -5,7 +5,7 @@ import NightcoreCore
 
 /// Turns facts into shields and wake-ups. Safe to call from any process.
 enum ShieldEngine {
-    private static let displayOrder: [RuleID] = [.night, .morning, .earnFeeds, .eyes, .slowFeeds]
+    private static let displayOrder: [RuleID] = [.night, .focus, .morning, .earnFeeds, .eyes, .slowFeeds]
     /// Apple's cap on shielded tokens and on exceptions.
     private static let tokenLimit = 50
 

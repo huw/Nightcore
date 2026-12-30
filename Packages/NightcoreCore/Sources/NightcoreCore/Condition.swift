@@ -1,9 +1,17 @@
 import Foundation
 
+/// What a saved place is for.
+public enum PlaceKind: String, Codable, CaseIterable, Sendable {
+    /// Somewhere to sleep, such as home.
+    case night
+    /// Somewhere to concentrate, such as a library.
+    case focus
+}
+
 public enum Condition: Hashable, Sendable {
     case usedSinceRest(atLeast: TimeInterval)
     case night
-    case atSavedPlace
+    case atPlace(PlaceKind)
     case awake(lessThan: TimeInterval)
     case daylight(lessThan: TimeInterval)
     case workout(lessThan: TimeInterval)
