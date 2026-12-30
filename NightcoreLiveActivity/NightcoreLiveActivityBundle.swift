@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct NightcoreWidgetsBundle: WidgetBundle {
+struct NightcoreLiveActivityBundle: WidgetBundle {
     var body: some Widget {
         BreakLiveActivity()
     }

@@ -3,7 +3,7 @@ import Foundation
 /// A small text log shared by every process. It is how problems get reported.
 enum EventLog {
     enum Source: String {
-        case app, monitor, shieldConfiguration, shieldAction, widgets
+        case app, monitor, shieldConfiguration, shieldAction
 
         static var current: Source {
             let suffix = Bundle.main.bundleIdentifier?.split(separator: ".").last.map(String.init) ?? ""
@@ -11,7 +11,6 @@ enum EventLog {
             case "monitor": return .monitor
             case "shieldconfiguration": return .shieldConfiguration
             case "shieldaction": return .shieldAction
-            case "widgets": return .widgets
             default: return .app
             }
         }

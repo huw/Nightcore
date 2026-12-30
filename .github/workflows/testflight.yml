@@ -1,0 +1,100 @@
+name: TestFlight
+
+# Archives, signs and uploads the app. Set-up is in docs/SHIPPING.md.
+# Never add a pull_request trigger: this workflow holds signing secrets.
+on:
+  push:
+    branches:
+      - main
+      - "preview/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check secrets and tests
+    if: ${{ !contains(github.event.head_commit.message, '[skip testflight]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.secrets.outputs.present }}
+    steps:
+      - name: Check for the App Store Connect secrets
+        id: secrets
+        env:
+          PRESENT: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
+        run: |
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          if [ "$PRESENT" != true ]; then
+            echo "::notice title=TestFlight upload skipped::Add the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 secrets to upload builds. See docs/SHIPPING.md."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.present == 'true'
+      - name: Test NightcoreCore
+        if: steps.secrets.outputs.present == 'true'
+        run: swift test
+        working-directory: Packages/NightcoreCore
+
+  upload:
+    name: Archive and upload
+    needs: check
+    if: needs.check.outputs.ready == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    # On the job, so that a skipped run never cancels an upload in progress.
+    concurrency:
+      group: testflight-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode
+        run: .github/scripts/select-xcode.sh
+
+      - name: Write the API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          KEY_PATH="$RUNNER_TEMP/asc-key.p8"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+
+      - name: Archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        # The build number rises with every run, and re-runs get their own.
+        run: |
+          .github/scripts/xcodebuild.sh archive \
+            -project Nightcore.xcodeproj \
+            -scheme Nightcore \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/Nightcore.xcarchive" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          .github/scripts/xcodebuild.sh -exportArchive \
+            -archivePath "$RUNNER_TEMP/Nightcore.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist .github/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Delete the API key
+        if: always()
+        run: rm -f "$KEY_PATH"

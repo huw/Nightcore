@@ -62,9 +62,9 @@
 			isa = PBXBuildFile;
 			fileRef = DD7C00000000000000000011 /* PrivacyInfo.xcprivacy */;
 		};
-		DD7C00000000000000000049 /* NightcoreWidgets.appex in Embed Foundation Extensions */ = {
+		DD7C00000000000000000049 /* NightcoreLiveActivity.appex in Embed Foundation Extensions */ = {
 			isa = PBXBuildFile;
-			fileRef = DD7C00000000000000000015 /* NightcoreWidgets.appex */;
+			fileRef = DD7C00000000000000000015 /* NightcoreLiveActivity.appex */;
 			settings = {
 				ATTRIBUTES = (
 					RemoveHeadersOnCopy,
@@ -108,7 +108,7 @@
 			containerPortal = DD332D912C74512200996AA4 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = DD7C0000000000000000003F;
-			remoteInfo = NightcoreWidgets;
+			remoteInfo = NightcoreLiveActivity;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -123,7 +123,7 @@
 				DD7C00000000000000000024 /* NightcoreMonitor.appex in Embed Foundation Extensions */,
 				DD7C00000000000000000031 /* NightcoreShieldConfiguration.appex in Embed Foundation Extensions */,
 				DD7C0000000000000000003E /* NightcoreShieldAction.appex in Embed Foundation Extensions */,
-				DD7C00000000000000000049 /* NightcoreWidgets.appex in Embed Foundation Extensions */,
+				DD7C00000000000000000049 /* NightcoreLiveActivity.appex in Embed Foundation Extensions */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,10 +197,10 @@
 			path = NightcoreShieldAction.entitlements;
 			sourceTree = "<group>";
 		};
-		DD7C00000000000000000010 /* NightcoreWidgets-Info.plist */ = {
+		DD7C00000000000000000010 /* NightcoreLiveActivity-Info.plist */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
-			path = "NightcoreWidgets-Info.plist";
+			path = "NightcoreLiveActivity-Info.plist";
 			sourceTree = "<group>";
 		};
 		DD7C00000000000000000011 /* PrivacyInfo.xcprivacy */ = {
@@ -230,11 +230,11 @@
 			path = NightcoreShieldAction.appex;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		DD7C00000000000000000015 /* NightcoreWidgets.appex */ = {
+		DD7C00000000000000000015 /* NightcoreLiveActivity.appex */ = {
 			isa = PBXFileReference;
 			explicitFileType = "wrapper.app-extension";
 			includeInIndex = 0;
-			path = NightcoreWidgets.appex;
+			path = NightcoreLiveActivity.appex;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 /* End PBXFileReference section */
@@ -270,9 +270,9 @@
 			path = NightcoreShieldAction;
 			sourceTree = "<group>";
 		};
-		DD7C00000000000000000007 /* NightcoreWidgets */ = {
+		DD7C00000000000000000007 /* NightcoreLiveActivity */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = NightcoreWidgets;
+			path = NightcoreLiveActivity;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -330,7 +330,7 @@
 				DD7C00000000000000000004 /* NightcoreMonitor */,
 				DD7C00000000000000000005 /* NightcoreShieldConfiguration */,
 				DD7C00000000000000000006 /* NightcoreShieldAction */,
-				DD7C00000000000000000007 /* NightcoreWidgets */,
+				DD7C00000000000000000007 /* NightcoreLiveActivity */,
 				DD7C00000000000000000016 /* Config */,
 				DD332DB12C74536200996AA4 /* ci_scripts */,
 				DD332D9A2C74512200996AA4 /* Products */,
@@ -344,7 +344,7 @@
 				DD7C00000000000000000012 /* NightcoreMonitor.appex */,
 				DD7C00000000000000000013 /* NightcoreShieldConfiguration.appex */,
 				DD7C00000000000000000014 /* NightcoreShieldAction.appex */,
-				DD7C00000000000000000015 /* NightcoreWidgets.appex */,
+				DD7C00000000000000000015 /* NightcoreLiveActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -368,7 +368,7 @@
 				DD7C0000000000000000000D /* NightcoreShieldConfiguration.entitlements */,
 				DD7C0000000000000000000E /* NightcoreShieldAction-Info.plist */,
 				DD7C0000000000000000000F /* NightcoreShieldAction.entitlements */,
-				DD7C00000000000000000010 /* NightcoreWidgets-Info.plist */,
+				DD7C00000000000000000010 /* NightcoreLiveActivity-Info.plist */,
 				DD7C00000000000000000011 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Config;
@@ -480,9 +480,9 @@
 			productReference = DD7C00000000000000000014 /* NightcoreShieldAction.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		DD7C0000000000000000003F /* NightcoreWidgets */ = {
+		DD7C0000000000000000003F /* NightcoreLiveActivity */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DD7C00000000000000000046 /* Build configuration list for PBXNativeTarget "NightcoreWidgets" */;
+			buildConfigurationList = DD7C00000000000000000046 /* Build configuration list for PBXNativeTarget "NightcoreLiveActivity" */;
 			buildPhases = (
 				DD7C00000000000000000040 /* Sources */,
 				DD7C00000000000000000041 /* Frameworks */,
@@ -493,14 +493,14 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				DD7C00000000000000000007 /* NightcoreWidgets */,
+				DD7C00000000000000000007 /* NightcoreLiveActivity */,
 				DD7C00000000000000000003 /* SharedActivity */,
 			);
-			name = NightcoreWidgets;
+			name = NightcoreLiveActivity;
 			packageProductDependencies = (
 			);
-			productName = NightcoreWidgets;
-			productReference = DD7C00000000000000000015 /* NightcoreWidgets.appex */;
+			productName = NightcoreLiveActivity;
+			productReference = DD7C00000000000000000015 /* NightcoreLiveActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -552,7 +552,7 @@
 				DD7C00000000000000000018 /* NightcoreMonitor */,
 				DD7C00000000000000000025 /* NightcoreShieldConfiguration */,
 				DD7C00000000000000000032 /* NightcoreShieldAction */,
-				DD7C0000000000000000003F /* NightcoreWidgets */,
+				DD7C0000000000000000003F /* NightcoreLiveActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -660,7 +660,7 @@
 		};
 		DD7C00000000000000000048 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = DD7C0000000000000000003F /* NightcoreWidgets */;
+			target = DD7C0000000000000000003F /* NightcoreLiveActivity */;
 			targetProxy = DD7C00000000000000000047 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -975,14 +975,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/NightcoreWidgets-Info.plist";
+				INFOPLIST_FILE = "Config/NightcoreLiveActivity-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Nightcore;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = cool.huw.nightcore.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = cool.huw.nightcore.liveactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -993,14 +993,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/NightcoreWidgets-Info.plist";
+				INFOPLIST_FILE = "Config/NightcoreLiveActivity-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Nightcore;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = cool.huw.nightcore.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = cool.huw.nightcore.liveactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1055,7 +1055,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DD7C00000000000000000046 /* Build configuration list for PBXNativeTarget "NightcoreWidgets" */ = {
+		DD7C00000000000000000046 /* Build configuration list for PBXNativeTarget "NightcoreLiveActivity" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DD7C00000000000000000044 /* Debug */,

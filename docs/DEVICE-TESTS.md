@@ -2,6 +2,8 @@
 
 Things only a real iPhone or iPad can answer, because iOS decides when to wake the app and doesn't promise much. Diagnostics in the app has the raw facts, scheduled activities and event log, so share that log when something's off.
 
+Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no Mac attached, so there's no console or debugger to fall back on.
+
 ## Set-up
 
 - [ ] Screen Time, Health, Location (Always) and Notifications can all be granted from Set-up.

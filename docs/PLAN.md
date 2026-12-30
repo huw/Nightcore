@@ -58,9 +58,9 @@ A condition returns `.met`, `.notMet` or `.unknown`. `.unknown` counts as met, s
 | NightcoreMonitor | `.monitor` | `NightcoreMonitor/` | DeviceActivity, ManagedSettings, FamilyControls |
 | NightcoreShieldConfiguration | `.shieldconfiguration` | `NightcoreShieldConfiguration/` | ManagedSettingsUI |
 | NightcoreShieldAction | `.shieldaction` | `NightcoreShieldAction/` | ManagedSettings, DeviceActivity |
-| NightcoreWidgets | `.widgets` | `NightcoreWidgets/` | WidgetKit, ActivityKit |
+| NightcoreLiveActivity | `.liveactivity` | `NightcoreLiveActivity/` | WidgetKit, ActivityKit |
 
-- `Shared/` is compiled into the app and the three Screen Time extensions. `SharedActivity/` (only `BreakActivityAttributes.swift`) is compiled into the app and the widgets.
+- `Shared/` is compiled into the app and the three Screen Time extensions. `SharedActivity/` (only `BreakActivityAttributes.swift`) is compiled into the app and the Live Activity extension, which only draws the break countdown (Apple builds Live Activities with WidgetKit, but there are no widgets).
 - `Packages/NightcoreCore/` is a local Swift package with **only Foundation**. It holds all logic that can be tested, builds on Linux, and is linked by the app and the Screen Time extensions.
 - App Group `group.cool.huw.nightcore` on the app and all Screen Time extensions. Family Controls entitlement on the same four. HealthKit and background delivery on the app only.
 - Info.plists and entitlements live in `Config/`, outside the synchronised folders. The project uses `PBXFileSystemSynchronizedRootGroup` (objectVersion 77), so adding a file needs no project edit.
@@ -196,9 +196,10 @@ Plain SwiftUI `List`s in the style of Emocore, using the existing icon and accen
 ## Verification
 
 - `NightcoreCore` has unit tests that run on Linux.
-- `.github/workflows/build.yml`: a cheap Ubuntu job for the package tests, then a macOS job building the app for the simulator without signing. This is only a compile check. Xcode Cloud ships builds.
+- `.github/workflows/build.yml`: a cheap Ubuntu job for the package tests, then a macOS job building the app for the simulator without signing. This is only a compile check.
+- `.github/workflows/testflight.yml`: tests the package, then archives, signs and uploads to TestFlight. When its secrets are set, it replaces the simulator build on pushes, so each push compiles once.
 - Things only a real device can answer are listed in `docs/DEVICE-TESTS.md`.
 
 ## Shipping
 
-Xcode Cloud with two workflows: `main` to TestFlight, and branches beginning `preview/` to TestFlight. Set-up steps are in `docs/SHIPPING.md`.
+The owner has no Mac, so everything runs on GitHub Actions: pushes to `main` and branches beginning `preview/` upload to TestFlight, signed through an App Store Connect API key. Xcode Cloud isn't used, because its first set-up needs Xcode. Set-up steps are in `docs/SHIPPING.md`.

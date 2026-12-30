@@ -24,9 +24,9 @@ cd Packages/NightcoreCore && swift test
 ```
 
 ## Building it
-You'll need Xcode 26.5 or later, and a device running iOS or iPadOS 26.5 or later (Screen Time doesn't work properly in the simulator). Open `Nightcore.xcodeproj`, choose the Nightcore scheme and press Run. If you're not me, you'll also need to change the team and bundle IDs.
+There's no Mac involved: GitHub Actions builds the app and uploads it to TestFlight, so every push to `main` or a `preview/` branch ends up on your devices. You'll need iOS or iPadOS 26.5 or later. If you're not me, you'll also need to change the team and bundle IDs.
 
-- [Shipping](docs/SHIPPING.md): the Family Controls entitlement, TestFlight and Xcode Cloud.
+- [Shipping](docs/SHIPPING.md): the one-off set-up, all in a browser.
 - [Device tests](docs/DEVICE-TESTS.md): what still needs checking on a real device.
 - [Plan](docs/PLAN.md): how it all works.
 
