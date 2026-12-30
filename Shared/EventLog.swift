@@ -6,7 +6,8 @@ enum EventLog {
         case app, monitor, shieldConfiguration, shieldAction, widgets
 
         static var current: Source {
-            switch Bundle.main.bundleIdentifier?.split(separator: ".").last {
+            let suffix = Bundle.main.bundleIdentifier?.split(separator: ".").last.map(String.init) ?? ""
+            switch suffix {
             case "monitor": return .monitor
             case "shieldconfiguration": return .shieldConfiguration
             case "shieldaction": return .shieldAction
@@ -39,7 +40,7 @@ enum EventLog {
 
     static func clear() {
         FileLock.withLock("events", timeout: 1) {
-            try? FileManager.default.removeItem(at: url)
+            _ = try? FileManager.default.removeItem(at: url)
         }
     }
 

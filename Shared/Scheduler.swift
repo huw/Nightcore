@@ -83,7 +83,7 @@ enum Scheduler {
             return
         }
         let counted = SelectionStore.countedForEyes
-        let signature = signature(of: counted)
+        let signature = countedSignature(counted)
         let record = loadRecords()[Activity.eyes.rawValue]
         let isListed = DeviceActivityCenter().activities.contains(Activity.eyes.name)
         let isMissing = !isListed && now.timeIntervalSince(record?.startedAt ?? .distantPast) > settleTime
@@ -261,7 +261,7 @@ enum Scheduler {
     }
 
     /// Changes when the counted apps do.
-    private static func signature(of selection: FamilyActivitySelection) -> String {
+    private static func countedSignature(_ selection: FamilyActivitySelection) -> String {
         let keys = selection.applicationTokens.map { TokenKey.key($0, prefix: TokenKey.application) }
             + selection.webDomainTokens.map { TokenKey.key($0, prefix: TokenKey.webDomain) }
         if keys.isEmpty {

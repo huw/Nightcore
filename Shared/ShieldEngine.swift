@@ -19,7 +19,7 @@ enum ShieldEngine {
             Scheduler.reconcileEyes(now: now, calendar: calendar)
 
             let facts = StateStore.read()
-            let results = results(facts: facts, now: now, calendar: calendar)
+            let results = evaluateAll(facts: facts, now: now, calendar: calendar)
             for result in results {
                 apply(result, facts: facts, now: now)
             }
@@ -32,7 +32,7 @@ enum ShieldEngine {
 
     /// Every rule's current result, in the order of `nightcoreRules`.
     static func results(now: Date = Date()) -> [RuleResult] {
-        results(facts: StateStore.read(), now: now, calendar: .current)
+        evaluateAll(facts: StateStore.read(), now: now, calendar: .current)
     }
 
     static func pause(_ id: RuleID) {
@@ -108,7 +108,7 @@ enum ShieldEngine {
     /// The rules blocking what a shield is covering, the hardest to clear first.
     static func rules(blocking target: ShieldTarget, now: Date = Date()) -> [RuleResult] {
         let facts = StateStore.read()
-        return results(facts: facts, now: now, calendar: .current)
+        return evaluateAll(facts: facts, now: now, calendar: .current)
             .filter { $0.status == .blocking && covers($0.rule, target: target, facts: facts, now: now) }
             .sorted { order($0.rule.id) < order($1.rule.id) }
     }
@@ -129,19 +129,19 @@ enum ShieldEngine {
         displayOrder.firstIndex(of: id) ?? displayOrder.count
     }
 
-    private static func results(facts: Facts, now: Date, calendar: Calendar) -> [RuleResult] {
+    private static func evaluateAll(facts: Facts, now: Date, calendar: Calendar) -> [RuleResult] {
         nightcoreRules.map { Evaluator.evaluate($0, facts: facts, now: now, calendar: calendar) }
     }
 
     private static func covers(_ rule: Rule, target: ShieldTarget, facts: Facts, now: Date) -> Bool {
         let selection = SelectionStore.selection(for: rule.id)
-        let isPickedApp = target.application.map(selection.applicationTokens.contains) ?? false
-        let isPickedSite = target.webDomain.map(selection.webDomainTokens.contains) ?? false
+        let isPickedApp = target.application.map { selection.applicationTokens.contains($0) } ?? false
+        let isPickedSite = target.webDomain.map { selection.webDomainTokens.contains($0) } ?? false
         switch rule.coverage {
         case .everythingExcept:
             return !isPickedApp && !isPickedSite
         case .only:
-            let isPickedCategory = target.category.map(selection.categoryTokens.contains) ?? false
+            let isPickedCategory = target.category.map { selection.categoryTokens.contains($0) } ?? false
             guard isPickedApp || isPickedSite || isPickedCategory else {
                 return false
             }
@@ -226,7 +226,7 @@ enum ShieldEngine {
             store.shield.webDomainCategories = .all(except: capped(selection.webDomainTokens, "exceptions"))
         case .only:
             let isVisitable = result.rule.conditions.contains(.noVisitInProgress)
-            let open = isVisitable ? facts.visits.filter { VisitTracker.isInProgress($0.value, now: now) } : [:]
+            let open = facts.visits.filter { isVisitable && VisitTracker.isInProgress($0.value, now: now) }
             let openApps: Set<ApplicationToken> = tokens(in: open, prefix: TokenKey.application)
             let openSites: Set<WebDomainToken> = tokens(in: open, prefix: TokenKey.webDomain)
             let openCategories: Set<ActivityCategoryToken> = tokens(in: open, prefix: TokenKey.category)

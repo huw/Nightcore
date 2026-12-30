@@ -13,10 +13,11 @@ enum StateStore {
     @discardableResult
     static func update(_ body: (inout Facts) -> Void) -> Facts {
         FileLock.withLock("facts") {
-            var (facts, isWritable) = load()
+            let loaded = load()
+            var facts = loaded.facts
             let before = facts
             body(&facts)
-            if isWritable, facts != before || !FileManager.default.fileExists(atPath: url.path) {
+            if loaded.isWritable, facts != before || !FileManager.default.fileExists(atPath: url.path) {
                 save(facts)
             }
             return facts

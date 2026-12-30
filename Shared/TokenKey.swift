@@ -37,8 +37,10 @@ struct ShieldTarget {
     var keys: [String] { [applicationKey, webDomainKey, categoryKey].compactMap { $0 } }
 
     var kind: String {
-        [application != nil ? "application" : nil, webDomain != nil ? "website" : nil, category != nil ? "category" : nil]
-            .compactMap { $0 }
-            .joined(separator: " in ")
+        var parts: [String] = []
+        if application != nil { parts.append("application") }
+        if webDomain != nil { parts.append("website") }
+        if category != nil { parts.append("category") }
+        return parts.joined(separator: " in ")
     }
 }
