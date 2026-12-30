@@ -2,11 +2,11 @@ import Foundation
 
 /// Plain English for durations and times of day.
 public enum NightcoreFormat {
-    /// "1 h 12 min", "2 h", "12 min" or "15 s". Whole minutes are rounded down.
+    /// "1 h 12 min", "2 h", "12 min" or "15s". Whole minutes are rounded down.
     public static func duration(_ interval: TimeInterval) -> String {
         let seconds = max(0, Int(interval))
         if seconds > 0 && seconds < 60 {
-            return "\(seconds) s"
+            return "\(seconds)s"
         }
         let hours = seconds / 3600
         let minutes = seconds % 3600 / 60
