@@ -14,17 +14,17 @@ The mock-ups are in the "Nightcore design" canvas: https://claude.ai/artifact/Y1
 
 - **Home:** the mock-up puts the rule that is blocking in a large card at the top, with the other rules below. The owner has seen it but has not commented on it.
 - **Break screen:** the layout has been seen and not objected to. The version with the new symbol is on the canvas under "New symbol in the app".
-- **Not designed:** the shields for the five rules, Rule, Places, Set-up, Diagnostics and iPad widths.
+- **Not designed:** the shields for the six rules, Rule, Places, Set-up, Diagnostics and iPad widths.
 
 ## Files
 
 | File | Use |
 |---|---|
 | `Nightcore/Assets.xcassets/AppIcon.appiconset` | Light, dark and tinted icons, 1024 px, opaque, Display P3 (tinted is greyscale) |
-| `Nightcore/Assets.xcassets/CatHeadphones.imageset` | The flat symbol: a vector template image, so it takes any foreground style |
+| `SharedActivity/Symbols.xcassets/CatHeadphones.imageset` | The flat symbol: a vector template image, so it takes any foreground style |
 | `docs/design/icon-layers` | The icon's flat shapes, back to front, for building a layered icon in Icon Composer |
 
-The app's asset catalogue is not part of the Live Activity or shield extensions, so they need `CatHeadphones` added to their targets.
+The app and the Live Activity share the symbol. The shield extensions don't include `SharedActivity`, so they will need it added when their design is settled.
 
 The icons are flat images with the glass look drawn in. A layered `.icon` file would let the system draw real Liquid Glass, but it needs Icon Composer on a Mac. If you build one, use the shapes in `icon-layers` with the background gradient below, and turn off anything that doubles the shading.
 
