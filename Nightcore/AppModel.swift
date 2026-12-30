@@ -26,7 +26,7 @@ final class AppModel {
     /// The rule to show first: one blocking most apps, or else one blocking picked apps.
     /// "Slow the feeds" is always blocking, so it never counts.
     var mainBlocker: RuleResult? {
-        let order: [RuleID] = [.night, .morning, .eyes, .focus, .earnFeeds]
+        let order: [RuleID] = [.night, .eyes, .morning, .focus, .earnFeeds]
         return order.compactMap { self.result(for: $0) }.first { $0.status == .blocking }
     }
 

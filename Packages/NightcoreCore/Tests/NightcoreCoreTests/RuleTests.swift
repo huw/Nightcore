@@ -68,13 +68,13 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Facts.self, from: JSONEncoder().encode(facts)), facts)
     }
 
-    func testNoSleepDataRunsMorningFromNineToEleven() {
+    func testNoSleepDataRunsMorningFromNineToTen() {
         let facts = setUpFacts(readAt: at(10, 9))
         XCTAssertEqual(evaluate(.morning, facts, at(10, 8, 59)).status, .clear)
         XCTAssertEqual(evaluate(.morning, facts, at(10, 9)).status, .blocking)
-        XCTAssertEqual(evaluate(.morning, facts, at(10, 10, 59)).status, .blocking)
-        XCTAssertEqual(evaluate(.morning, facts, at(10, 11)).status, .clear)
-        XCTAssertEqual(evaluate(.morning, facts, at(10, 9)).nextChange, at(10, 11))
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9, 59)).status, .blocking)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 10)).status, .clear)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 9)).nextChange, at(10, 10))
     }
 
     func testEarlyWorkoutWithNoSleepDataCounts() {
@@ -99,10 +99,10 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(evaluate(.earnFeeds, facts, at(10, 12)).status, .clear)
     }
 
-    func testDaylightOrTwoHoursClearsMorning() {
+    func testDaylightOrAnHourClearsMorning() {
         var facts = setUpFacts(readAt: at(10, 9, 30))
         XCTAssertEqual(evaluate(.morning, facts, at(10, 9, 30)).status, .blocking)
-        XCTAssertEqual(evaluate(.morning, facts, at(10, 11)).status, .clear)
+        XCTAssertEqual(evaluate(.morning, facts, at(10, 10)).status, .clear)
         facts.daylight = minutes(20)
         XCTAssertEqual(evaluate(.morning, facts, at(10, 9, 30)).status, .clear)
     }
@@ -138,9 +138,9 @@ final class RuleTests: XCTestCase {
     }
 
     func testExplanations() {
-        let facts = setUpFacts(readAt: at(10, 10, 12))
-        let result = evaluate(.morning, facts, at(10, 10, 12))
-        XCTAssertEqual(result.conditions.first?.explanation, "Awake for 1 h 12 min of 2 h")
+        let facts = setUpFacts(readAt: at(10, 9, 42))
+        let result = evaluate(.morning, facts, at(10, 9, 42))
+        XCTAssertEqual(result.conditions.first?.explanation, "Awake for 42 min of 1 h")
     }
 
     func testMissingSetUpDoesNotBlockAndPauseWins() {

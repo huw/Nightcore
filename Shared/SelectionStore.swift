@@ -7,11 +7,11 @@ import NightcoreCore
 /// Saving does not refresh the shields: call `ShieldEngine.refresh` afterwards.
 enum SelectionStore {
     static func selection(for id: RuleID) -> FamilyActivitySelection {
-        load(key: "selection.\(id.rawValue)")
+        load(key: key(for: id))
     }
 
     static func save(_ selection: FamilyActivitySelection, for id: RuleID) {
-        store(selection, key: "selection.\(id.rawValue)")
+        store(selection, key: key(for: id))
         StateStore.update { facts in
             // An empty allowlist is a real choice, but an empty list of apps to block isn't.
             let isAllowlist = nightcoreRules.first { $0.id == id }?.coverage == .everythingExcept
@@ -31,6 +31,11 @@ enum SelectionStore {
             store(newValue, key: "selection.countedForEyes")
             EventLog.write("SelectionStore: counted for eyes now has \(newValue.summary)")
         }
+    }
+
+    /// Morning used to be an allowlist. Its old list must never be read as apps to block.
+    private static func key(for id: RuleID) -> String {
+        id == .morning ? "selection.morning.blocked" : "selection.\(id.rawValue)"
     }
 
     private static func load(key: String) -> FamilyActivitySelection {

@@ -42,6 +42,7 @@ enum ShieldEngine {
             let now = Date()
             let calendar = Calendar.current
             clearDefaultStore()
+            resetMorningSelection()
             tidy(now: now, calendar: calendar)
             Scheduler.reconcileRepeating(now: now)
             Scheduler.reconcileEyes(now: now, calendar: calendar)
@@ -283,6 +284,18 @@ enum ShieldEngine {
         }
         EventLog.write("ShieldEngine: \(tokens.count) \(label), only \(tokenLimit) are used")
         return Set(tokens.prefix(tokenLimit))
+    }
+
+    /// Morning became a blocklist, so its apps have to be picked again before it can block.
+    private static func resetMorningSelection() {
+        let key = "resetMorningSelection"
+        guard !AppGroup.defaults.bool(forKey: key) else {
+            return
+        }
+        if SelectionStore.selection(for: .morning).isEmpty {
+            StateStore.update { $0.rulesWithSelection.remove(.morning) }
+        }
+        AppGroup.defaults.set(true, forKey: key)
     }
 
     /// The first version of the app shielded through the unnamed store, which nothing else would clear.

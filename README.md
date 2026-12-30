@@ -10,7 +10,7 @@ An app is shielded if any rule covering it is blocking. A rule blocks while all 
 |---|---|---|
 | Eyes | everything except its allowlist | you've had 30 minutes or more of counted use since the last rest |
 | Night | everything except its allowlist | it's night (22:30 until waking) and you're at a night place, such as home |
-| Morning | everything except its allowlist | you've been awake for less than 2 hours, with less than 20 minutes of daylight |
+| Morning | only the apps you pick | you've been awake for less than 1 hour, with less than 20 minutes of daylight |
 | Earn the feeds | only the apps you pick | you've done less than 30 minutes of workouts and less than 10 minutes of meditation since waking |
 | Focus | only the apps you pick | you're at a focus place, such as a library |
 | Slow the feeds | only the apps you pick | you haven't waited 15 seconds for a 5 minute visit to that app |

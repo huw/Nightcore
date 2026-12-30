@@ -26,9 +26,9 @@ public let nightcoreRules: [Rule] = [
     Rule(
         id: .morning,
         name: "Morning",
-        coverage: .everythingExcept,
+        coverage: .only,
         conditions: [
-            .awake(lessThan: 2 * 60 * 60),
+            .awake(lessThan: 60 * 60),
             .daylight(lessThan: 20 * 60),
         ]
     ),

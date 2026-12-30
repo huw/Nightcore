@@ -14,7 +14,7 @@ Nightcore shields apps on iPhone and iPad using rules about time, place, health 
 |---|---|---|
 | Eyes (`eyes`) | everything except its allowlist | 30+ min of counted use since the last rest |
 | Night (`night`) | everything except its allowlist | it is night (22:30 until waking), at a night place |
-| Morning (`morning`) | everything except its allowlist | awake < 2 h, daylight since waking < 20 min |
+| Morning (`morning`) | only the picked apps | awake < 1 h, daylight since waking < 20 min |
 | Earn the feeds (`earnFeeds`) | only the picked apps | workouts since waking < 30 min in total, meditation since waking < 10 min in total |
 | Focus (`focus`) | only the picked apps | at a focus place, at any time |
 | Slow the feeds (`slowFeeds`) | only the picked apps | no visit in progress to that app |
