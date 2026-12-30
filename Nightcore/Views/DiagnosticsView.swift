@@ -23,6 +23,15 @@ struct DiagnosticsView: View {
                 Text("The report has these facts, the scheduled activities and the whole log.")
             }
 
+            Section {
+                Button("Make an eye break due now") {
+                    ShieldEngine.requireBreak()
+                    AppModel.shared.reload()
+                }
+            } footer: {
+                Text("For testing. Open a blocked app to see the shield. It clears after a break, or after 5 minutes.")
+            }
+
             Section("Facts") {
                 ForEach(facts) { entry in
                     LabeledContent(entry.id, value: entry.value)
@@ -82,6 +91,7 @@ struct DiagnosticsView: View {
             Entry(id: "Eyes use carried", value: NightcoreFormat.duration(eyes.carried)),
             Entry(id: "Eyes use since counting", value: NightcoreFormat.duration(eyes.lastTickUse)),
             Entry(id: "Eyes last tick", value: moment(eyes.lastTickAt)),
+            Entry(id: "Eyes count restarts", value: moment(eyes.restartAt)),
             Entry(id: "Break due", value: moment(eyes.dueAt)),
             Entry(id: "Break ends", value: moment(eyes.breakEndsAt)),
             Entry(

@@ -117,7 +117,7 @@ final class HealthService {
                 return
             }
             Task { @MainActor in
-                await AppModel.shared.readHealth(reason: "\(type.identifier) changed")
+                await AppModel.shared.healthChanged(reason: "\(type.identifier) changed")
                 completion()
             }
         }

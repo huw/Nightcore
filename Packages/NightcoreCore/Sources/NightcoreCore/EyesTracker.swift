@@ -7,8 +7,11 @@ import Foundation
 public enum EyesTracker {
     public enum Effect: Hashable, Sendable {
         case none
-        /// Restart usage monitoring from now. `remaining` is the use left before a break.
+        /// Start usage monitoring from now. `remaining` is the use left before a break.
         case restart(remaining: TimeInterval)
+        /// iOS reported use that can't have happened. Start again at `restartAt`, not now:
+        /// starting again straight away tends to bring more false reports.
+        case retry
         /// A break is due.
         case shield
         /// The break is over. Lift the shield and restart monitoring with the full amount.
@@ -16,6 +19,10 @@ public enum EyesTracker {
     }
 
     public typealias Transition = (state: EyesState, effect: Effect)
+
+    /// The most use one run of monitoring reports. More than a break needs, so that a rest
+    /// doesn't mean starting again.
+    public static let longestCount: TimeInterval = 60 * 60
 
     /// Allowance for a tick or a timer arriving slightly before its time.
     private static let tickTolerance: TimeInterval = 30
@@ -32,7 +39,7 @@ public enum EyesTracker {
         if let last = state.lastTickAt, now.timeIntervalSince(last) >= settings.tick + settings.naturalRest {
             counted = 0
         }
-        return restarted(carrying: counted, now: now, settings: settings)
+        return restarted(carrying: counted, misfires: state.misfires, now: now, settings: settings)
     }
 
     /// `use` is the threshold iOS reports as reached, measured from `countingSince`.
@@ -45,12 +52,17 @@ public enum EyesTracker {
         if state.dueAt != nil {
             return isRested(state, now: now, settings: settings) ? cleared(now: now) : (state, .none)
         }
-        guard let since = state.countingSince else {
-            return restarted(carrying: state.carried, now: now, settings: settings)
+        guard let since = state.countingSince, state.restartAt == nil else {
+            return (state, .none)
         }
-        // iOS sometimes reports a threshold long before that much use can have happened.
-        if now.timeIntervalSince(since) < use - tickTolerance {
-            return restarted(carrying: state.carried + state.lastTickUse, now: now, settings: settings)
+        var next = state
+        // iOS sometimes reports every threshold as soon as monitoring starts. Real use can be up
+        // to twice the time passed, because apps side by side on an iPad both count.
+        if now.timeIntervalSince(since) < use / 2 - tickTolerance {
+            let misfires = (state.misfires ?? 0) + 1
+            next.misfires = misfires
+            next.restartAt = now.addingTimeInterval(60 * pow(2, Double(min(misfires, 4))))
+            return (next, .retry)
         }
         // A repeat of a tick already counted.
         if use <= state.lastTickUse {
@@ -59,23 +71,20 @@ public enum EyesTracker {
 
         let useBetween = use - state.lastTickUse
         let gap = now.timeIntervalSince(state.lastTickAt ?? since)
-        let rested = gap - useBetween >= settings.naturalRest
-        let total = rested ? useBetween : state.carried + use
+        if gap - useBetween >= settings.naturalRest {
+            next.carried = useBetween - use
+        }
+        next.lastTickUse = use
+        next.lastTickAt = now
+        next.misfires = nil
 
-        if total >= settings.useBeforeBreak {
-            var next = state
-            next.carried = rested ? 0 : state.carried
-            next.lastTickUse = rested ? useBetween : use
-            next.lastTickAt = now
+        if next.carried + use >= settings.useBeforeBreak {
             next.dueAt = now
             return (next, .shield)
         }
-        if rested {
-            return restarted(carrying: useBetween, now: now, settings: settings)
+        if use >= longestCount {
+            next.restartAt = now.addingTimeInterval(60)
         }
-        var next = state
-        next.lastTickUse = use
-        next.lastTickAt = now
         return (next, .none)
     }
 
@@ -125,8 +134,13 @@ public enum EyesTracker {
         (EyesState(countingSince: now), .clear)
     }
 
-    private static func restarted(carrying: TimeInterval, now: Date, settings: RuleSettings) -> Transition {
-        var next = EyesState(countingSince: now, carried: carrying)
+    private static func restarted(
+        carrying: TimeInterval,
+        misfires: Int?,
+        now: Date,
+        settings: RuleSettings
+    ) -> Transition {
+        var next = EyesState(countingSince: now, carried: carrying, misfires: misfires)
         if carrying >= settings.useBeforeBreak {
             next.dueAt = now
             return (next, .shield)

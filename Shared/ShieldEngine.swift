@@ -44,9 +44,9 @@ enum ShieldEngine {
             clearDefaultStore()
             resetMorningSelection()
             shareFeedSelection()
-            tidy(now: now, calendar: calendar)
+            tidy(now: now)
             Scheduler.reconcileRepeating(now: now)
-            Scheduler.reconcileEyes(now: now, calendar: calendar)
+            Scheduler.reconcileEyes(now: now)
 
             let facts = StateStore.read()
             let results = evaluateAll(facts: facts, now: now, calendar: calendar)
@@ -92,12 +92,20 @@ enum ShieldEngine {
         return facts.eyes.breakEndsAt
     }
 
+    /// For trying a break without 30 minutes of use first.
+    static func requireBreak() {
+        StateStore.update { facts in
+            facts.eyes.dueAt = Date()
+            facts.eyes.breakEndsAt = nil
+        }
+        refresh(reason: "break asked for")
+    }
+
     /// `use` is the threshold iOS says has been reached.
     static func eyesTick(use: TimeInterval) {
         let now = Date()
         var effect = EyesTracker.Effect.none
         StateStore.update { facts in
-            rollOver(&facts.eyes, now: now, calendar: .current)
             let transition = EyesTracker.tick(facts.eyes, use: use, now: now)
             facts.eyes = transition.state
             effect = transition.effect
@@ -187,28 +195,16 @@ enum ShieldEngine {
     }
 
     /// Brings stored facts up to date with the clock.
-    private static func tidy(now: Date, calendar: Calendar) {
+    private static func tidy(now: Date) {
         StateStore.update { facts in
             facts.pausedUntil = facts.pausedUntil.filter { $0.value > now }
             facts.visits = facts.visits.filter { ($0.value.endsAt ?? .distantPast) > now }
-            rollOver(&facts.eyes, now: now, calendar: calendar)
             let transition = EyesTracker.checkBreak(facts.eyes, now: now)
             if transition.effect == .clear {
                 EventLog.write("eyes: break taken, clearing")
             }
             facts.eyes = transition.state
         }
-    }
-
-    /// The daily `eyes` interval starts counting from zero at midnight, without a restart.
-    private static func rollOver(_ state: inout EyesState, now: Date, calendar: Calendar) {
-        let midnight = calendar.startOfDay(for: now)
-        guard let since = state.countingSince, since < midnight else {
-            return
-        }
-        state.carried += state.lastTickUse
-        state.lastTickUse = 0
-        state.countingSince = midnight
     }
 
     private static func targets(facts: Facts, results: [RuleResult], now: Date) -> [Scheduler.Activity: Date] {
@@ -218,6 +214,8 @@ enum ShieldEngine {
                 targets[.eyesBreak] = end
             }
             targets[.eyesRest] = due.addingTimeInterval(RuleSettings.current.naturalRest)
+        } else {
+            targets[.eyesRetry] = facts.eyes.restartAt
         }
         targets[.visit] = facts.visits.values.compactMap { VisitTracker.nextChange($0, now: now) }.min()
         targets[.pause] = facts.pausedUntil.values.filter { $0 > now }.min()
@@ -273,12 +271,17 @@ enum ShieldEngine {
     }
 
     /// Over the cap iOS can silently shield nothing, so the extras are dropped.
-    private static func capped<T: Hashable>(_ tokens: Set<T>, _ label: String) -> Set<T> {
+    /// Always the same ones: a set's order changes every time the process starts.
+    private static func capped<T: Hashable & Encodable>(_ tokens: Set<T>, _ label: String) -> Set<T> {
         guard tokens.count > tokenLimit else {
             return tokens
         }
         EventLog.write("ShieldEngine: \(tokens.count) \(label), only \(tokenLimit) are used")
-        return Set(tokens.prefix(tokenLimit))
+        let encoder = JSONEncoder()
+        let ordered = tokens
+            .map { (token: $0, key: (try? encoder.encode($0))?.base64EncodedString() ?? "") }
+            .sorted { $0.key < $1.key }
+        return Set(ordered.prefix(tokenLimit).map(\.token))
     }
 
     /// Morning became a blocklist, so its apps have to be picked again before it can block.

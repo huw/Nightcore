@@ -19,21 +19,54 @@ final class TrackerTests: XCTestCase {
         XCTAssertEqual(next.state.dueAt, at(10, 12, 30))
     }
 
-    func testEarlyTickIsRejected() {
+    func testFalseTicksAreIgnoredUntilCountingStartsAgain() {
         let next = EyesTracker.tick(used(2), use: minutes(30), now: at(10, 12, 11))
-        XCTAssertEqual(next.effect, .restart(remaining: minutes(20)))
+        XCTAssertEqual(next.effect, .retry)
         XCTAssertNil(next.state.dueAt)
-        XCTAssertEqual(next.state.carried, minutes(10))
-        // The count carries on after the restart.
-        let later = EyesTracker.tick(next.state, use: minutes(5), now: at(10, 12, 16))
-        XCTAssertEqual(later.effect, .none)
+        XCTAssertEqual(next.state.restartAt, at(10, 12, 13))
+        // The rest of the burst changes nothing.
+        XCTAssertEqual(EyesTracker.tick(next.state, use: minutes(15), now: at(10, 12, 11)).state, next.state)
+
+        let again = EyesTracker.start(next.state, now: at(10, 12, 13))
+        XCTAssertEqual(again.effect, .restart(remaining: minutes(20)))
+        XCTAssertNil(again.state.restartAt)
+        let later = EyesTracker.tick(again.state, use: minutes(5), now: at(10, 12, 18))
         XCTAssertEqual(later.state.carried + later.state.lastTickUse, minutes(15))
+        XCTAssertNil(later.state.misfires)
     }
 
-    func testNaturalRestResetsTheCount() {
-        let next = EyesTracker.tick(used(4), use: minutes(25), now: at(10, 12, 40))
-        XCTAssertEqual(next.effect, .restart(remaining: minutes(25)))
-        XCTAssertEqual(next.state.carried, minutes(5))
+    func testRepeatedFalseTicksWaitLonger() {
+        let started = EyesTracker.start(EyesState(), now: at(10, 12)).state
+        let first = EyesTracker.tick(started, use: minutes(5), now: at(10, 12))
+        let second = EyesTracker.tick(
+            EyesTracker.start(first.state, now: at(10, 12, 2)).state,
+            use: minutes(5),
+            now: at(10, 12, 2)
+        )
+        XCTAssertEqual(second.state.restartAt, at(10, 12, 6))
+    }
+
+    func testAppsSideBySideCanCountFasterThanTheClock() {
+        let next = EyesTracker.tick(used(3), use: minutes(20), now: at(10, 12, 17))
+        XCTAssertEqual(next.effect, .none)
+        XCTAssertEqual(next.state.lastTickUse, minutes(20))
+    }
+
+    func testNaturalRestResetsTheCountWithoutStartingAgain() {
+        let rested = EyesTracker.tick(used(4), use: minutes(25), now: at(10, 12, 40))
+        XCTAssertEqual(rested.effect, .none)
+        XCTAssertEqual(rested.state.carried + rested.state.lastTickUse, minutes(5))
+        var state = rested.state
+        for index in 1...4 {
+            state = EyesTracker.tick(state, use: minutes(Double(25 + index * 5)), now: at(10, 12, 40 + index * 5)).state
+            XCTAssertNil(state.dueAt)
+        }
+        XCTAssertEqual(EyesTracker.tick(state, use: minutes(50), now: at(10, 13, 5)).effect, .shield)
+    }
+
+    func testStateSavedByAnOlderVersionStillLoads() throws {
+        let saved = Data(#"{"carried": 600, "lastTickUse": 300}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(EyesState.self, from: saved), EyesState(carried: 600, lastTickUse: 300))
     }
 
     func testRepeatedTickIsIgnored() {

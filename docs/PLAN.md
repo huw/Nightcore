@@ -122,7 +122,7 @@ enum Evaluator { static func evaluate(_ rule: Rule, facts: Facts, now: Date, cal
 enum SleepAnalyser { static func latestWaking(in: [DateInterval], now: Date, calendar: Calendar) -> Date? }
 struct WakingClock { wakeTime, isRecorded, healthWindowStart, isNight, nightEnds(for: now) }
 enum EyesTracker {   // pure transitions on EyesState; returns the new state plus an Effect
-    enum Effect { case none, restart(remaining: TimeInterval), shield, clear }
+    enum Effect { case none, restart(remaining: TimeInterval), retry, shield, clear }
     static func start, tick(use:), startBreak, checkBreak, naturalRestCheck
 }
 enum VisitTracker { static func tap(on: Visit?, now:) -> Visit; static func isInProgress; static func nextChange }
@@ -131,7 +131,7 @@ let nightcoreRules: [Rule]      // Rules.swift, the file to edit
 
 `noVisitInProgress` is per app, so the evaluator treats the rule as blocking whenever it is set up and not paused. The shield layer subtracts apps with a visit in progress.
 
-`EyesTracker.tick(use:)` must reject impossible ticks: iOS is known to report thresholds early. If wall-clock time since `countingSince` is less than the claimed use (less 30 s), ignore the claim, carry the last believable use, and return `.restart(remaining:)`.
+`EyesTracker.tick(use:)` must reject impossible ticks: iOS often reports every threshold as soon as monitoring starts. If less than half the claimed use (less 30 s) has passed since `countingSince`, ignore it and everything after it, and start a new counter 2, 4, 8 then 16 min later. Half, because apps side by side on an iPad both count.
 
 ### Shared (needs Screen Time frameworks)
 
@@ -161,7 +161,9 @@ iOS only re-evaluates when it wakes us, so `ShieldEngine.refresh` is called from
 
 - `heartbeat`: hourly repeating, a safety net
 - `night`: daily, 22:30 to 09:00
-- `eyes`: daily, whole day, with events `tick5` … `tick30` on the counted apps. No selection means everything counts. `includesPastActivity: false`.
+- `eyes.<time>`: 24 hours from when it starts, with events every 5 min up to 60 min on the counted apps. No selection means everything counts. A new name each time, and events from older ones are ignored.
+- Starting or stopping an activity calls the monitor extension back and waits for it, so callbacks caused by our own calls return at once (`Scheduler.isRealStart` and `isRealEnd`). Otherwise both sides hang for up to 30 s.
+- `eyesRetry`: a one-shot that replaces a use counter iOS has spoiled.
 - `eyesRest`, `eyesBreak`, `visit`, `nextChange`, `pause`: one-shots, implemented as a non-repeating interval that **started at least 16 min ago** and ends at the target time, because intervals must be 15+ min long. `intervalDidEnd` also fires on `stopMonitoring`, so callbacks must always recheck the clock and never assume.
 
 Every callback re-reads state and checks the wall clock. Callbacks can be early, late, repeated or missing.

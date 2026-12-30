@@ -18,6 +18,7 @@ final class AppModel {
     private(set) var results: [RuleResult] = ShieldEngine.results()
     var checkResult: CheckResult?
     var isShowingCheckResult = false
+    @ObservationIgnored private var healthChanges = 0
 
     func result(for id: RuleID) -> RuleResult? {
         results.first { $0.rule.id == id }
@@ -96,6 +97,16 @@ final class AppModel {
     func readHealth(reason: String) async {
         await HealthService.shared.read(reason: reason)
         await refreshAndWait(reason: reason)
+    }
+
+    /// Health reports changes in bursts of dozens, so only the last of a burst is read.
+    func healthChanged(reason: String) async {
+        healthChanges += 1
+        let change = healthChanges
+        try? await Task.sleep(for: .milliseconds(500))
+        if change == healthChanges {
+            await readHealth(reason: reason)
+        }
     }
 
     private func checkNow(rule id: RuleID?) async {

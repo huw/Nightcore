@@ -102,6 +102,7 @@ public struct EyesState: Codable, Hashable, Sendable {
     /// When the current run of usage ticks started being counted.
     public var countingSince: Date?
     /// Use counted before `countingSince`.
+    /// Negative after a rest, to cancel out use from before it.
     public var carried: TimeInterval
     public var lastTickAt: Date?
     /// Use reported by the last believable tick, measured from `countingSince`.
@@ -109,6 +110,10 @@ public struct EyesState: Codable, Hashable, Sendable {
     /// When a break became due, which is when the shield went up.
     public var dueAt: Date?
     public var breakEndsAt: Date?
+    /// When to start counting afresh, because iOS's own count can't be used any more.
+    public var restartAt: Date?
+    /// False reports from iOS in a row. Optional so that older saved states still load.
+    public var misfires: Int?
 
     public init(
         countingSince: Date? = nil,
@@ -116,7 +121,9 @@ public struct EyesState: Codable, Hashable, Sendable {
         lastTickAt: Date? = nil,
         lastTickUse: TimeInterval = 0,
         dueAt: Date? = nil,
-        breakEndsAt: Date? = nil
+        breakEndsAt: Date? = nil,
+        restartAt: Date? = nil,
+        misfires: Int? = nil
     ) {
         self.countingSince = countingSince
         self.carried = carried
@@ -124,6 +131,8 @@ public struct EyesState: Codable, Hashable, Sendable {
         self.lastTickUse = lastTickUse
         self.dueAt = dueAt
         self.breakEndsAt = breakEndsAt
+        self.restartAt = restartAt
+        self.misfires = misfires
     }
 }
 
