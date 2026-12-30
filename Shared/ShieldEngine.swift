@@ -43,6 +43,7 @@ enum ShieldEngine {
             let calendar = Calendar.current
             clearDefaultStore()
             resetMorningSelection()
+            shareFeedSelection()
             tidy(now: now, calendar: calendar)
             Scheduler.reconcileRepeating(now: now)
             Scheduler.reconcileEyes(now: now, calendar: calendar)
@@ -294,6 +295,23 @@ enum ShieldEngine {
         }
         if SelectionStore.selection(for: .morning).isEmpty {
             StateStore.update { $0.rulesWithSelection.remove(.morning) }
+        }
+        AppGroup.defaults.set(true, forKey: key)
+    }
+
+    /// Focus and Slow the feeds used to have lists of their own.
+    private static func shareFeedSelection() {
+        let key = "sharedFeedSelection"
+        guard !AppGroup.defaults.bool(forKey: key) else {
+            return
+        }
+        let isEmpty = SelectionStore.selection(for: .earnFeeds).isEmpty
+        StateStore.update { facts in
+            if isEmpty {
+                facts.rulesWithSelection.subtract(SelectionStore.feedRules)
+            } else {
+                facts.rulesWithSelection.formUnion(SelectionStore.feedRules)
+            }
         }
         AppGroup.defaults.set(true, forKey: key)
     }

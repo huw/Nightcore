@@ -65,6 +65,11 @@ struct RuleSelectionSection: View {
 
     private var footer: String {
         switch rule.coverage {
+        case .only where SelectionStore.feedRules.contains(rule.id):
+            return """
+            Earn the feeds, Slow the feeds and Focus share this list, so a change here changes all three. \
+            They do nothing until you choose something.
+            """
         case .only:
             return "This rule blocks only what you choose here. It does nothing until you choose something."
         case .everythingExcept:

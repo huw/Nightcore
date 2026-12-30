@@ -6,6 +6,9 @@ import NightcoreCore
 ///
 /// Saving does not refresh the shields: call `ShieldEngine.refresh` afterwards.
 enum SelectionStore {
+    /// These rules share one list, stored as the one for `earnFeeds`.
+    static let feedRules: Set<RuleID> = [.earnFeeds, .focus, .slowFeeds]
+
     static func selection(for id: RuleID) -> FamilyActivitySelection {
         load(key: key(for: id))
     }
@@ -15,10 +18,11 @@ enum SelectionStore {
         StateStore.update { facts in
             // An empty allowlist is a real choice, but an empty list of apps to block isn't.
             let isAllowlist = nightcoreRules.first { $0.id == id }?.coverage == .everythingExcept
+            let sharing = feedRules.contains(id) ? feedRules : [id]
             if selection.isEmpty && !isAllowlist {
-                facts.rulesWithSelection.remove(id)
+                facts.rulesWithSelection.subtract(sharing)
             } else {
-                facts.rulesWithSelection.insert(id)
+                facts.rulesWithSelection.formUnion(sharing)
             }
         }
         EventLog.write("SelectionStore: \(id.rawValue) now has \(selection.summary)")
@@ -35,7 +39,11 @@ enum SelectionStore {
 
     /// Morning used to be an allowlist. Its old list must never be read as apps to block.
     private static func key(for id: RuleID) -> String {
-        id == .morning ? "selection.morning.blocked" : "selection.\(id.rawValue)"
+        if id == .morning {
+            return "selection.morning.blocked"
+        }
+        let owner = feedRules.contains(id) ? RuleID.earnFeeds : id
+        return "selection.\(owner.rawValue)"
     }
 
     private static func load(key: String) -> FamilyActivitySelection {
