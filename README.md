@@ -15,9 +15,7 @@ An app is shielded if any rule covering it is blocking. A rule blocks while all 
 | Focus | only the feeds you pick | you're at a focus place, such as a library |
 | Slow the feeds | only the feeds you pick | you haven't waited 15 seconds for a 5 minute visit to that app |
 
-Earn the feeds, Focus and Slow the feeds share one list.
-
-Each rule has its own app selection, chosen in the app.
+You choose the apps in Nightcore itself. Earn the feeds, Focus and Slow the feeds share one list, and every other rule has its own.
 
 ## Editing the rules
 The rules are in [`Rules.swift`](Packages/NightcoreCore/Sources/NightcoreCore/Rules.swift), and every number (bedtime, break length, and so on) is in `RuleSettings`. The logic lives in `Packages/NightcoreCore`, which only needs Foundation, so you can test a change with:
