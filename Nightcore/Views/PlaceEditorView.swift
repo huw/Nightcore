@@ -9,9 +9,14 @@ struct PlaceEditorView: View {
 
     init(place: Place) {
         _place = State(initialValue: place)
-        // An unplaced draft starts at the person's location, or wherever MapKit picks.
+        // Always a fixed region. An automatic position frames the circle, which follows the
+        // map, so the two would chase each other.
         if place.latitude == 0 && place.longitude == 0 {
-            _position = State(initialValue: .userLocation(fallback: .automatic))
+            let region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: 20, longitude: 0),
+                span: MKCoordinateSpan(latitudeDelta: 90, longitudeDelta: 90)
+            )
+            _position = State(initialValue: .region(region))
         } else {
             let region = MKCoordinateRegion(
                 center: place.coordinate,

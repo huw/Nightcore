@@ -40,9 +40,9 @@ struct PlacesView: View {
                 }
                 .disabled(isLocating || !service.canAddPlace)
                 Button("Add from a map") {
-                    draft = mapDraft()
+                    Task { await addFromMap() }
                 }
-                .disabled(!service.canAddPlace)
+                .disabled(isLocating || !service.canAddPlace)
             } footer: {
                 Text(footer)
             }
@@ -88,9 +88,14 @@ struct PlacesView: View {
         service.places.isEmpty ? "Home" : "Place \(service.places.count + 1)"
     }
 
-    private func mapDraft() -> Place {
-        let start = service.places.first?.coordinate ?? CLLocationCoordinate2D(latitude: 0, longitude: 0)
-        return Place(name: defaultName, latitude: start.latitude, longitude: start.longitude, kind: defaultKind)
+    /// Starts where you are if that's known, or else at a saved place.
+    private func addFromMap() async {
+        isLocating = true
+        defer { isLocating = false }
+        let start = await service.currentLocation()?.coordinate
+            ?? service.places.first?.coordinate
+            ?? CLLocationCoordinate2D(latitude: 0, longitude: 0)
+        draft = Place(name: defaultName, latitude: start.latitude, longitude: start.longitude, kind: defaultKind)
     }
 
     /// Home comes first, so later places are more likely to be for focus.
