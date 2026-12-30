@@ -15,6 +15,10 @@ enum Ultraviolet {
     static let accentOnDark = p3(0.857, 0.463, 0.995)
     static let darkActivity = Color(.sRGB, red: 0x14 / 255, green: 0x0E / 255, blue: 0x22 / 255)
 
+    static let darkBreak = Color(.sRGB, red: 0x0C / 255, green: 0x08 / 255, blue: 0x14 / 255)
+    static let darkCard = Color(.sRGB, red: 0x1A / 255, green: 0x12 / 255, blue: 0x30 / 255)
+    static let buttonText = Color(.sRGB, red: 0x3B / 255, green: 0x22 / 255, blue: 0x60 / 255)
+
     private static func p3(_ red: Double, _ green: Double, _ blue: Double) -> Color {
         Color(.displayP3, red: red, green: green, blue: blue)
     }

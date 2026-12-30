@@ -10,11 +10,13 @@ The mock-ups are in the "Nightcore design" canvas: https://claude.ai/artifact/Y1
 - **Symbol in the app:** the flat cat-ear headphones, `CatHeadphones` in the asset catalogue. It is deliberately slimmer than the app icon.
 - **Live Activity:** the owner "generally" likes the layout. The symbol and colours change as above.
 
-## Not approved yet
+- **Home:** the rule that is blocking in a large card at the top, with the other rules below.
+- **Break screen:** the headphones fill from the bottom as the break goes on.
+- **Accent colours:** as listed below, for light and dark.
 
-- **Home:** the mock-up puts the rule that is blocking in a large card at the top, with the other rules below. The owner has seen it but has not commented on it.
-- **Break screen:** the layout has been seen and not objected to. The version with the new symbol is on the canvas under "New symbol in the app".
-- **Not designed:** the shields for the six rules, Rule, Places, Set-up, Diagnostics and iPad widths.
+## Not designed yet
+
+The shields for the six rules, Rule, Places, Set-up, Diagnostics and iPad widths.
 
 ## Files
 
@@ -52,8 +54,9 @@ They were mixed in OKLCH, so use all seven stops: two end colours alone would gi
 | Use | Display P3 | Notes |
 |---|---|---|
 | Accent on dark | 0.857, 0.463, 0.995 | Timer text and progress bars on black |
-| Accent on light | 0.549, 0.207, 0.989 | About 5:1 on white. A suggestion: the owner has not seen it. The current `AccentColor` is too pale for text on white |
+| Accent on light | 0.549, 0.207, 0.989 | About 5:1 on white |
 | Dark break screen | sRGB `#0C0814` | |
+| Dark Home card | sRGB `#1A1230` | |
 | Dark Live Activity | sRGB `#140E22` | |
 
 ## Break screen

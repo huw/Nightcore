@@ -20,12 +20,7 @@ enum ShieldText {
         calendar: Calendar = .current
     ) -> Content {
         guard let result = results.first else {
-            return Content(
-                title: "Nightcore",
-                subtitle: "Nothing should be blocking \(name ?? "this") now.",
-                primary: "Check now",
-                secondary: "OK"
-            )
+            return nothingBlocking(name: name)
         }
         let others = results.dropFirst().map(\.rule.name)
         let also = others.isEmpty ? "" : "\n\nAlso blocked by \(others.joined(separator: ", "))."
@@ -73,6 +68,15 @@ enum ShieldText {
         case .slowFeeds:
             return visitContent(title: title, visit: visit, now: now, calendar: calendar)
         }
+    }
+
+    private static func nothingBlocking(name: String?) -> Content {
+        Content(
+            title: "Nightcore",
+            subtitle: "Nothing should be blocking \(name ?? "this") now.",
+            primary: "Check now",
+            secondary: "OK"
+        )
     }
 
     /// "9:41:15 am".

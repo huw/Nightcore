@@ -46,6 +46,18 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .blocking)
     }
 
+    func testProgressIsGivenOnlyWhenThereIsAReading() {
+        var facts = setUpFacts(readAt: at(10, 12))
+        facts.meditation = minutes(4)
+        let progress = evaluate(.earnFeeds, facts, at(10, 12)).conditions.map(\.progress)
+        XCTAssertEqual(progress, [
+            ConditionProgress(name: "Workout", value: 0, limit: minutes(30)),
+            ConditionProgress(name: "Meditation", value: minutes(4), limit: minutes(10)),
+        ])
+        facts.meditation = nil
+        XCTAssertNil(evaluate(.earnFeeds, facts, at(10, 12)).conditions.last?.progress)
+    }
+
     func testFactsSavedBeforeFocusPlacesStillLoad() throws {
         let saved = Data(#"{"isAtSavedPlace": true, "savedPlaceCount": 2}"#.utf8)
         let facts = try JSONDecoder().decode(Facts.self, from: saved)

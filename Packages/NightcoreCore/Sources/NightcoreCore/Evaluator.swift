@@ -73,8 +73,14 @@ private struct Context {
         }
     }
 
-    private func answer(_ condition: Condition, _ check: Check, _ text: String, changes: [Date] = []) -> Evaluated {
-        (ConditionResult(condition: condition, check: check, explanation: text), changes)
+    private func answer(
+        _ condition: Condition,
+        _ check: Check,
+        _ text: String,
+        progress: ConditionProgress? = nil,
+        changes: [Date] = []
+    ) -> Evaluated {
+        (ConditionResult(condition: condition, check: check, explanation: text, progress: progress), changes)
     }
 
     private func eyes(_ condition: Condition, limit: TimeInterval) -> Evaluated {
@@ -89,7 +95,8 @@ private struct Context {
         }
         let used = state.carried + state.lastTickUse
         let text = "Used \(NightcoreFormat.duration(used)) of \(NightcoreFormat.duration(limit)) since your last break"
-        return answer(condition, used >= limit ? .met : .notMet, text)
+        let progress = ConditionProgress(name: "Used", value: used, limit: limit)
+        return answer(condition, used >= limit ? .met : .notMet, text, progress: progress)
     }
 
     private func night(_ condition: Condition) -> Evaluated {
@@ -117,7 +124,8 @@ private struct Context {
         let joiner = isMet ? "of" : "past the first"
         let text = "Awake for \(NightcoreFormat.duration(awakeFor)) \(joiner) \(NightcoreFormat.duration(limit))"
         let changes = [clock.wakeTime.addingTimeInterval(limit), clock.nightEnds(for: now)]
-        return answer(condition, isMet ? .met : .notMet, text, changes: changes)
+        let progress = ConditionProgress(name: "Awake", value: awakeFor, limit: limit)
+        return answer(condition, isMet ? .met : .notMet, text, progress: progress, changes: changes)
     }
 
     private func health(_ condition: Condition, name: String, total: TimeInterval?, limit: TimeInterval) -> Evaluated {
@@ -132,6 +140,7 @@ private struct Context {
         }
         let label = name.prefix(1).uppercased() + name.dropFirst()
         let text = "\(label) \(NightcoreFormat.duration(total)) of \(NightcoreFormat.duration(limit)) since waking"
-        return answer(condition, total < limit ? .met : .notMet, text, changes: changes)
+        let progress = ConditionProgress(name: label, value: total, limit: limit)
+        return answer(condition, total < limit ? .met : .notMet, text, progress: progress, changes: changes)
     }
 }

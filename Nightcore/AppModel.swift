@@ -21,6 +21,29 @@ final class AppModel {
         results.first { $0.rule.id == id }
     }
 
+    /// The rule to show first: one blocking most apps, or else one blocking picked apps.
+    /// "Slow the feeds" is always blocking, so it never counts.
+    var mainBlocker: RuleResult? {
+        let order: [RuleID] = [.night, .morning, .eyes, .focus, .earnFeeds]
+        return order.compactMap { self.result(for: $0) }.first { $0.status == .blocking }
+    }
+
+    /// Every rule apart from the one shown first.
+    var otherResults: [RuleResult] {
+        let main = mainBlocker?.rule.id
+        return results.filter { $0.rule.id != main }
+    }
+
+    /// When night starts, unless it already has or its rule is off.
+    var nextNight: Date? {
+        guard let night = result(for: .night), night.status == .clear,
+              night.conditions.contains(where: { $0.condition == .night && $0.check == .notMet })
+        else {
+            return nil
+        }
+        return night.nextChange
+    }
+
     func reload() {
         facts = StateStore.read()
         results = ShieldEngine.results()
