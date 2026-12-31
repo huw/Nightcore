@@ -87,6 +87,7 @@ struct DiagnosticsView: View {
             Entry(id: "Place read", value: moment(facts.placeReadAt)),
             Entry(id: "Night places", value: "\(facts.nightPlaceCount)"),
             Entry(id: "Focus places", value: "\(facts.focusPlaceCount)"),
+            Entry(id: "Focus mode on", value: answer(facts.isFocusModeOn)),
             Entry(id: "Eyes counting since", value: moment(eyes.countingSince)),
             Entry(id: "Eyes use carried", value: NightcoreFormat.duration(eyes.carried)),
             Entry(id: "Eyes use since counting", value: NightcoreFormat.duration(eyes.lastTickUse)),

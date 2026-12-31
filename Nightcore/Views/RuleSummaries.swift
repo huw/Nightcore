@@ -180,6 +180,8 @@ private struct WaysToOpen: View {
             return "When you leave your night places"
         case .atPlace(.focus):
             return "When you leave this focus place"
+        case .focusMode:
+            return "When you turn off this Focus"
         case .usedSinceRest:
             return "After a \(NightcoreFormat.duration(RuleSettings.current.breakLength)) break"
         case .awake, .daylight, .workout, .meditation, .noVisitInProgress:
@@ -196,6 +198,7 @@ private struct WaysToOpen: View {
         case .workout: return "figure.run"
         case .meditation: return "figure.mind.and.body"
         case .noVisitInProgress: return "hourglass"
+        case .focusMode: return "moon.zzz"
         }
     }
 }
@@ -257,6 +260,7 @@ extension RuleID {
         case .morning: return "sunrise"
         case .earnFeeds: return "figure.run"
         case .focus: return "books.vertical"
+        case .focusMode: return "moon.zzz"
         case .slowFeeds: return "hourglass"
         }
     }

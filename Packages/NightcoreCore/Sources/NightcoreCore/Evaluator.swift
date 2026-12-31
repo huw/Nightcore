@@ -70,6 +70,10 @@ private struct Context {
             let wait = NightcoreFormat.duration(settings.waitBeforeVisit)
             let visit = NightcoreFormat.duration(settings.visitLength)
             return answer(condition, .met, "Wait \(wait) before each \(visit) visit")
+        case .focusMode:
+            return facts.isFocusModeOn
+                ? answer(condition, .met, "A Focus with Nightcore's filter is on")
+                : answer(condition, .notMet, "No Focus with Nightcore's filter is on")
         }
     }
 

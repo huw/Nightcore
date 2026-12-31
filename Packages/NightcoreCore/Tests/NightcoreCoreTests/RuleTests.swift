@@ -46,6 +46,16 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(evaluate(.night, facts, at(10, 23)).status, .blocking)
     }
 
+    func testFocusModeBlocksOnlyWhileAFocusWithTheFilterIsOn() {
+        var facts = setUpFacts(readAt: at(10, 14))
+        XCTAssertEqual(evaluate(.focusMode, facts, at(10, 14)).status, .clear)
+        facts.isFocusModeOn = true
+        XCTAssertEqual(evaluate(.focusMode, facts, at(10, 14)).status, .blocking)
+        XCTAssertEqual(evaluate(.focus, facts, at(10, 14)).status, .clear)
+        facts.rulesWithSelection.remove(.focusMode)
+        XCTAssertEqual(evaluate(.focusMode, facts, at(10, 14)).status, .needsSetup)
+    }
+
     func testProgressIsGivenOnlyWhenThereIsAReading() {
         var facts = setUpFacts(readAt: at(10, 12))
         facts.meditation = minutes(4)
@@ -65,6 +75,7 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(facts.nightPlaceCount, 2)
         XCTAssertNil(facts.isAtFocusPlace)
         XCTAssertEqual(facts.focusPlaceCount, 0)
+        XCTAssertFalse(facts.isFocusModeOn)
         XCTAssertEqual(try JSONDecoder().decode(Facts.self, from: JSONEncoder().encode(facts)), facts)
     }
 

@@ -36,6 +36,7 @@ Install the build from TestFlight (see [SHIPPING.md](SHIPPING.md)). There's no M
 
 - [ ] Arriving at or leaving a saved place updates Night with the app closed. Leaving home at 2 am should unlock.
 - [ ] Arriving at a focus place blocks the Focus apps within a few minutes with the app closed, and leaving unblocks them.
+- [ ] With Nightcore closed, turning on a Focus with its filter blocks the Focus mode apps, and turning it off unblocks them. Switching straight to a Focus without the filter unblocks them too.
 - [ ] After updating, places saved earlier are still there, as night places.
 - [ ] This still works after a restart, and after swiping the app away.
 

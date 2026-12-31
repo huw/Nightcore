@@ -17,9 +17,12 @@ Nightcore shields apps on iPhone and iPad using rules about time, place, health 
 | Morning (`morning`) | only the picked apps | awake < 1 h, daylight since waking < 20 min |
 | Earn the feeds (`earnFeeds`) | only the picked feeds (one shared list) | workouts since waking < 30 min in total, meditation since waking < 10 min in total |
 | Focus (`focus`) | only the picked feeds (one shared list) | at a focus place, at any time |
+| Focus mode (`focusMode`) | only the picked apps | a Focus with Nightcore's filter is on |
 | Slow the feeds (`slowFeeds`) | only the picked feeds (one shared list) | no visit in progress to that app |
 
-Each rule has its **own** app selection. Nothing is shared between them.
+Earn the feeds, Focus and Slow the feeds share one app selection. Every other rule has its **own**.
+
+Focus mode uses a Focus Filter (`SetFocusFilterIntent`), which is added to each Focus in Settings. iOS runs it when the Focus turns on, and with default values when it turns off. Opening the app checks the current one, in case a change was missed.
 
 ### Unknown facts
 
@@ -75,7 +78,7 @@ These names are fixed so that the parts can be built separately. Add private hel
 ### NightcoreCore (all `public`, `Sendable`, `Codable` where stored)
 
 ```swift
-enum RuleID: String, Codable, CaseIterable, Sendable { case eyes, night, morning, earnFeeds, slowFeeds }
+enum RuleID: String, Codable, CaseIterable, Sendable { case eyes, night, morning, earnFeeds, focus, focusMode, slowFeeds }
 
 enum Coverage { case everythingExcept, only }
 
@@ -175,7 +178,7 @@ Every callback re-reads state and checks the wall clock. Callbacks can be early,
 | Night | OK (`.close`) | none |
 | Morning, Earn the feeds | Check now: opens the app, which reads Health and refreshes | OK |
 | Eyes | Start break, or clears at once if already rested. Tries to start the Live Activity itself, and opens the app to do it if iOS refuses | none |
-| Focus | OK | none |
+| Focus, Focus mode | OK | none |
 | Slow the feeds | Wait 15s, then clears by itself (Open is the fallback) | OK |
 
 Opening the app uses `.openParentalControlsApp`. Before returning it, write a `PendingAction` with a timestamp to the App Group. The app acts on it when it becomes active and ignores it after 2 min.

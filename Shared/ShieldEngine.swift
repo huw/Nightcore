@@ -5,7 +5,7 @@ import NightcoreCore
 
 /// Turns facts into shields and wake-ups. Safe to call from any process.
 enum ShieldEngine {
-    private static let displayOrder: [RuleID] = [.night, .focus, .morning, .earnFeeds, .eyes, .slowFeeds]
+    private static let displayOrder: [RuleID] = [.night, .focus, .focusMode, .morning, .earnFeeds, .eyes, .slowFeeds]
     /// Apple's cap on shielded tokens and on exceptions.
     private static let tokenLimit = 50
 
@@ -63,6 +63,16 @@ enum ShieldEngine {
     /// Every rule's current result, in the order of `nightcoreRules`.
     static func results(now: Date = Date()) -> [RuleResult] {
         evaluateAll(facts: StateStore.read(), now: now, calendar: .current)
+    }
+
+    /// Doesn't refresh the shields. Returns whether anything changed.
+    static func setFocusMode(_ isOn: Bool) -> Bool {
+        var changed = false
+        StateStore.update { facts in
+            changed = facts.isFocusModeOn != isOn
+            facts.isFocusModeOn = isOn
+        }
+        return changed
     }
 
     static func pause(_ id: RuleID) {

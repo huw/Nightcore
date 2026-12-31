@@ -14,6 +14,8 @@ public struct Facts: Codable, Hashable, Sendable {
     public var placeReadAt: Date?
     public var nightPlaceCount: Int
     public var focusPlaceCount: Int
+    /// Whether a Focus with Nightcore's filter is on. False until iOS first says so.
+    public var isFocusModeOn: Bool
     public var eyes: EyesState
     /// Keyed by a stable string for an app or website token.
     public var visits: [String: Visit]
@@ -31,6 +33,7 @@ public struct Facts: Codable, Hashable, Sendable {
         placeReadAt: Date? = nil,
         nightPlaceCount: Int = 0,
         focusPlaceCount: Int = 0,
+        isFocusModeOn: Bool = false,
         eyes: EyesState = EyesState(),
         visits: [String: Visit] = [:],
         pausedUntil: [RuleID: Date] = [:],
@@ -46,6 +49,7 @@ public struct Facts: Codable, Hashable, Sendable {
         self.placeReadAt = placeReadAt
         self.nightPlaceCount = nightPlaceCount
         self.focusPlaceCount = focusPlaceCount
+        self.isFocusModeOn = isFocusModeOn
         self.eyes = eyes
         self.visits = visits
         self.pausedUntil = pausedUntil
@@ -58,7 +62,7 @@ public struct Facts: Codable, Hashable, Sendable {
         case isAtNightPlace = "isAtSavedPlace"
         case nightPlaceCount = "savedPlaceCount"
         case isAtFocusPlace, focusPlaceCount, placeReadAt
-        case eyes, visits, pausedUntil, rulesWithSelection
+        case isFocusModeOn, eyes, visits, pausedUntil, rulesWithSelection
     }
 
     public func placeCount(_ kind: PlaceKind) -> Int {
@@ -90,6 +94,7 @@ public struct Facts: Codable, Hashable, Sendable {
             placeReadAt: try values.decodeIfPresent(Date.self, forKey: .placeReadAt),
             nightPlaceCount: try values.decodeIfPresent(Int.self, forKey: .nightPlaceCount) ?? 0,
             focusPlaceCount: try values.decodeIfPresent(Int.self, forKey: .focusPlaceCount) ?? 0,
+            isFocusModeOn: try values.decodeIfPresent(Bool.self, forKey: .isFocusModeOn) ?? false,
             eyes: try values.decodeIfPresent(EyesState.self, forKey: .eyes) ?? EyesState(),
             visits: try values.decodeIfPresent([String: Visit].self, forKey: .visits) ?? [:],
             pausedUntil: try values.decodeIfPresent([RuleID: Date].self, forKey: .pausedUntil) ?? [:],

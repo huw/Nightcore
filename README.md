@@ -13,6 +13,7 @@ An app is shielded if any rule covering it is blocking. A rule blocks while all 
 | Morning | only the apps you pick | you've been awake for less than 1 hour, with less than 20 minutes of daylight |
 | Earn the feeds | only the feeds you pick | you've done less than 30 minutes of workouts and less than 10 minutes of meditation since waking |
 | Focus | only the feeds you pick | you're at a focus place, such as a library |
+| Focus mode | only the apps you pick | a Focus with Nightcore's filter is on, such as Work |
 | Slow the feeds | only the feeds you pick | you haven't waited 15 seconds for a 5 minute visit to that app |
 
 You choose the apps in Nightcore itself. Earn the feeds, Focus and Slow the feeds share one list, and every other rule has its own.

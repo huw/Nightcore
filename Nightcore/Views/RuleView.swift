@@ -12,6 +12,9 @@ struct RuleView: View {
                 statusSection(result)
                 conditionsSection(result)
                 RuleSelectionSection(rule: result.rule)
+                if id == .focusMode {
+                    focusFilterSection
+                }
                 if id == .eyes {
                     CountedAppsSection()
                 }
@@ -53,6 +56,18 @@ struct RuleView: View {
             Text("Conditions")
         } footer: {
             Text("The rule blocks while all of these hold. Anything unknown counts as holding.")
+        }
+    }
+
+    private var focusFilterSection: some View {
+        Section {
+            Text("1. In the Settings app, open Focus and choose one, such as Work.")
+            Text("2. Under Focus Filters, tap Add Filter, then Nightcore.")
+            Text("3. Check that Block apps is on, then tap Add.")
+        } header: {
+            Text("Choose which Focuses block")
+        } footer: {
+            Text("Do this for each Focus that should block. They all use the list above.")
         }
     }
 

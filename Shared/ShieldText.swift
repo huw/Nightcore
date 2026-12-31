@@ -43,6 +43,13 @@ enum ShieldText {
                 primary: "OK",
                 secondary: nil
             )
+        case .focusMode:
+            return Content(
+                title: title,
+                subtitle: "Opens when you turn off this Focus." + also,
+                primary: "OK",
+                secondary: nil
+            )
         case .morning:
             let end = result.nextChange.map { ", or at \(NightcoreFormat.time($0, calendar: calendar))" } ?? ""
             return Content(

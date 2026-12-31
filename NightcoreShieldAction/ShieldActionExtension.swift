@@ -56,7 +56,7 @@ class ShieldActionExtension: ShieldActionDelegate {
 
     private func primary(_ rule: RuleID, target: ShieldTarget) -> ShieldActionResponse {
         switch rule {
-        case .night, .focus:
+        case .night, .focus, .focusMode:
             return .close
         case .morning, .earnFeeds:
             return openApp(.checkNow, rule: rule)

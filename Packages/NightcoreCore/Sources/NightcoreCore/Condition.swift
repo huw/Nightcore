@@ -17,6 +17,8 @@ public enum Condition: Hashable, Sendable {
     case workout(lessThan: TimeInterval)
     case meditation(lessThan: TimeInterval)
     case noVisitInProgress
+    /// A Focus that has Nightcore's filter is on, such as Work or Do Not Disturb.
+    case focusMode
 }
 
 public enum Check: Hashable, Sendable {

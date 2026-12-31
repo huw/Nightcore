@@ -16,7 +16,7 @@ The mock-ups are in the "Nightcore design" canvas: https://claude.ai/artifact/Y1
 
 ## Not designed yet
 
-The shields for the six rules, Rule, Places, Set-up, Diagnostics and iPad widths.
+The shields for the seven rules, Rule, Places, Set-up, Diagnostics and iPad widths.
 
 ## Files
 
