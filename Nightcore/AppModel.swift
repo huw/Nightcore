@@ -15,6 +15,7 @@ final class AppModel {
     static let shared = AppModel()
 
     private(set) var facts: Facts = StateStore.read()
+    private(set) var setup = SetupStore.read() ?? Setup()
     private(set) var results: [RuleResult] = ShieldEngine.results()
     var checkResult: CheckResult?
     var isShowingCheckResult = false
@@ -24,11 +25,13 @@ final class AppModel {
         results.first { $0.rule.id == id }
     }
 
+    var settings: RuleSettings { setup.settings }
+
     /// The rule to show first: one blocking most apps, or else one blocking picked apps.
-    /// "Slow the feeds" is always blocking, so it never counts.
+    /// A rule that a wait gets past doesn't count.
     var mainBlocker: RuleResult? {
-        let order: [RuleID] = [.night, .eyes, .morning, .focus, .focusMode, .earnFeeds]
-        return order.compactMap { self.result(for: $0) }.first { $0.status == .blocking }
+        let blocking = ShieldEngine.hardestFirst(results).filter { $0.status == .blocking && !$0.rule.isVisitable }
+        return blocking.first { $0.rule.coverage == .everythingExcept } ?? blocking.first
     }
 
     /// Every rule apart from the one shown first.
@@ -37,18 +40,60 @@ final class AppModel {
         return results.filter { $0.rule.id != main }
     }
 
-    /// When night starts, unless it already has or its rule is off.
-    var nextNight: Date? {
-        guard let night = result(for: .night), night.status == .clear,
-              night.conditions.contains(where: { $0.condition == .night && $0.check == .notMet })
-        else {
-            return nil
+    /// The next rule that the clock alone will start.
+    var nextToStart: (name: String, date: Date)? {
+        results
+            .compactMap { result in result.startsAt.map { (name: result.rule.name, date: $0) } }
+            .min { $0.date < $1.date }
+    }
+
+    func save(_ rule: Rule) {
+        change(reason: "rule saved") { setup in
+            if let index = setup.rules.firstIndex(where: { $0.id == rule.id }) {
+                setup.rules[index] = rule
+            } else {
+                setup.rules.append(rule)
+            }
         }
-        return night.nextChange
+    }
+
+    func deleteRule(_ id: RuleID) {
+        StateStore.update { $0.pausedUntil[id] = nil }
+        change(reason: "rule deleted") { $0.rules.removeAll { $0.id == id } }
+    }
+
+    /// Returns the new list's id.
+    func addList(named name: String) -> ListID {
+        let list = AppList(id: UUID().uuidString, name: name)
+        change(reason: "list added") { $0.lists.append(list) }
+        return list.id
+    }
+
+    func renameList(_ id: ListID, to name: String) {
+        change(reason: "list renamed") { setup in
+            if let index = setup.lists.firstIndex(where: { $0.id == id }) {
+                setup.lists[index].name = name
+            }
+        }
+    }
+
+    /// Does nothing while a rule uses it.
+    func deleteList(_ id: ListID) {
+        guard setup.rules(using: id).isEmpty else {
+            return
+        }
+        change(reason: "list deleted") { $0.lists.removeAll { $0.id == id } }
+        SelectionStore.delete(id)
+    }
+
+    func change(reason: String, _ body: (inout Setup) -> Void) {
+        SetupStore.update(body)
+        refresh(reason: reason)
     }
 
     func reload() {
         facts = StateStore.read()
+        setup = SetupStore.read() ?? Setup()
         results = ShieldEngine.results()
     }
 
@@ -118,8 +163,8 @@ final class AppModel {
         let didRead = await HealthService.shared.read(reason: "check now")
         await refreshAndWait(reason: "check now")
 
-        // "Slow the feeds" is always blocking; its shield has its own way through.
-        let blocking = results.filter { $0.status == .blocking && $0.rule.id != .slowFeeds }
+        // The shield of a rule that allows visits has its own way through.
+        let blocking = results.filter { $0.status == .blocking && !$0.rule.isVisitable }
         var lines = blocking.map { result in
             let missing = result.conditions.filter { $0.check != .notMet }.map(\.explanation)
             return "\(result.rule.name): \(missing.joined(separator: ". "))."

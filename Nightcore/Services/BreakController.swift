@@ -39,7 +39,7 @@ final class BreakController {
         if interval?.upperBound == end {
             return
         }
-        let start = end.addingTimeInterval(-RuleSettings.current.breakLength)
+        let start = end.addingTimeInterval(-AppModel.shared.settings.breakLength)
         interval = start...end
         isPresented = true
         beginBackgroundTask()
@@ -56,8 +56,9 @@ final class BreakController {
     }
 
     private func finish() {
+        let settings = AppModel.shared.settings
         StateStore.update { facts in
-            facts.eyes = EyesTracker.checkBreak(facts.eyes, now: Date()).state
+            facts.eyes = EyesTracker.checkBreak(facts.eyes, now: Date(), settings: settings).state
         }
         AppModel.shared.refresh(reason: "break over")
         let wasCounting = interval != nil

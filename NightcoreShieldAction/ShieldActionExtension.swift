@@ -44,36 +44,39 @@ class ShieldActionExtension: ShieldActionDelegate {
         }
         let button = isPrimary ? "primary" : "secondary"
 
+        guard SetupStore.read() != nil else {
+            EventLog.write("shield \(button): no rules yet, opening the app to make them")
+            return isPrimary ? .openParentalControlsApp : .close
+        }
         ShieldEngine.refresh(reason: "shield \(button) button")
-        guard let rule = ShieldEngine.rules(blocking: target).first?.rule.id else {
+        guard let rule = ShieldEngine.rules(blocking: target).first?.rule else {
             EventLog.write("shield \(button) on \(target.kind): nothing blocks it now, redrawing")
             return .defer
         }
         let response = isPrimary ? primary(rule, target: target) : .close
-        EventLog.write("shield \(button) on \(target.kind) for \(rule.rawValue): \(response.logName)")
+        EventLog.write("shield \(button) on \(target.kind) for \(rule.id): \(response.logName)")
         return response
     }
 
-    private func primary(_ rule: RuleID, target: ShieldTarget) -> ShieldActionResponse {
-        switch rule {
-        case .night, .focus, .focusMode:
-            return .close
-        case .morning, .earnFeeds:
-            return openApp(.checkNow, rule: rule)
-        case .eyes:
+    /// Matches the button that `ShieldText` gives the rule.
+    private func primary(_ rule: Rule, target: ShieldTarget) -> ShieldActionResponse {
+        if let limit = rule.useLimit {
             // Nil means the break had already happened, and the refresh has cleared it.
             guard let end = ShieldEngine.startBreak() else {
                 return .defer
             }
             openShield(at: end, after: "break")
-            return startActivity(endingAt: end) ? .defer : openApp(.startBreak, rule: rule)
-        case .slowFeeds:
+            let start = end.addingTimeInterval(-limit.breakLength)
+            return startActivity(from: start, to: end) ? .defer : openApp(.startBreak, rule: rule.id)
+        }
+        if rule.isVisitable {
             // Redraws either way: to say when it opens, or to lift the shield.
             if let opens = ShieldEngine.tapVisit(target) {
                 openShield(at: opens, after: "wait")
             }
             return .defer
         }
+        return rule.usesHealth ? openApp(.checkNow, rule: rule.id) : .close
     }
 
     /// Asks iOS to keep this process running until `date`, then updates the shields. It may
@@ -98,11 +101,10 @@ class ShieldActionExtension: ShieldActionDelegate {
     }
 
     /// Apple says only the app can start a Live Activity. If iOS refuses, the app is opened to do it.
-    private func startActivity(endingAt end: Date) -> Bool {
+    private func startActivity(from start: Date, to end: Date) -> Bool {
         if Activity<BreakActivityAttributes>.activities.contains(where: { $0.content.state.endsAt == end }) {
             return true
         }
-        let start = end.addingTimeInterval(-RuleSettings.current.breakLength)
         let state = BreakActivityAttributes.ContentState(startedAt: start, endsAt: end)
         do {
             _ = try Activity.request(

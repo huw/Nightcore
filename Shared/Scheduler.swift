@@ -116,13 +116,17 @@ enum Scheduler {
 
     /// Restarting resets iOS's count of use, so this only happens when the monitor is
     /// missing, the counted apps change, or `EyesTracker` has set a new `countingSince`.
-    static func reconcileEyes(now: Date) {
+    static func reconcileEyes(setup: Setup, now: Date) {
+        guard let limit = setup.useRule?.useLimit else {
+            stopEyes()
+            return
+        }
         var state = StateStore.read().eyes
         // While a break is due nothing needs counting.
         guard state.dueAt == nil else {
             return
         }
-        let counted = SelectionStore.countedForEyes
+        let counted = limit.counting.map { SelectionStore.selection(for: $0) } ?? FamilyActivitySelection()
         let signature = countedSignature(counted)
         let record = loadRecords()[Activity.eyes.rawValue]
         let age = now.timeIntervalSince(record?.startedAt ?? .distantPast)
@@ -133,7 +137,7 @@ enum Scheduler {
 
         if isMissing || selectionChanged || isRestartDue || age >= eyesLength - 60 || state.countingSince == nil {
             state = StateStore.update { facts in
-                facts.eyes = EyesTracker.start(facts.eyes, now: now).state
+                facts.eyes = EyesTracker.start(facts.eyes, now: now, settings: setup.settings).state
             }.eyes
             guard state.dueAt == nil else {
                 EventLog.write("Scheduler: eyes is already due, not counting")
@@ -143,6 +147,21 @@ enum Scheduler {
             return
         }
         startEyes(state, counted: counted, signature: signature, now: now)
+    }
+
+    /// For when no rule has a use limit.
+    private static func stopEyes() {
+        var records = loadRecords()
+        if records[Activity.eyes.rawValue] != nil {
+            records[Activity.eyes.rawValue] = nil
+            saveRecords(records)
+        }
+        let center = DeviceActivityCenter()
+        let running = center.activities.filter { activity(for: $0) == .eyes }
+        if !running.isEmpty {
+            center.stopMonitoring(running)
+            EventLog.write("Scheduler: stopped counting use")
+        }
     }
 
     /// `targets` holds when each one-shot should end. A missing or past date stops it.
@@ -206,7 +225,8 @@ enum Scheduler {
             return
         }
         let schedule = DeviceActivitySchedule(intervalStart: start, intervalEnd: end, repeats: true)
-        begin(activity.name, activity, schedule: schedule, record: Record(date: nil, signature: signature, startedAt: now))
+        let started = Record(date: nil, signature: signature, startedAt: now)
+        begin(activity.name, activity, schedule: schedule, record: started)
     }
 
     private static func startOneShot(_ activity: Activity, endingAt target: Date, now: Date, calendar: Calendar) {

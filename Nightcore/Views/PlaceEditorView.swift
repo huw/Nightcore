@@ -6,9 +6,12 @@ struct PlaceEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var place: Place
     @State private var position: MapCameraPosition
+    @State private var usedBy: Set<RuleID>
 
     init(place: Place) {
         _place = State(initialValue: place)
+        let rules = AppModel.shared.setup.rules.filter { $0.places.contains(place.placeID) }
+        _usedBy = State(initialValue: Set(rules.map(\.id)))
         // Always a fixed region. An automatic position frames the circle, which follows the
         // map, so the two would chase each other.
         if place.latitude == 0 && place.longitude == 0 {
@@ -59,15 +62,16 @@ struct PlaceEditorView: View {
                     } footer: {
                         Text("Move the map to put the place at the centre.")
                     }
-                    Section {
-                        Picker("Used for", selection: $place.kind) {
-                            ForEach(PlaceKind.allCases, id: \.self) { kind in
-                                Text(kind.name).tag(kind)
+                    if !rulesWithPlaces.isEmpty {
+                        Section {
+                            ForEach(rulesWithPlaces) { rule in
+                                Toggle(rule.name, isOn: $usedBy.contains(rule.id))
                             }
+                        } header: {
+                            Text("Rules that use it")
+                        } footer: {
+                            Text("Only rules that have a place condition are here.")
                         }
-                        .pickerStyle(.segmented)
-                    } footer: {
-                        Text(place.kind.explanation)
                     }
                 }
             }
@@ -80,6 +84,7 @@ struct PlaceEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         PlaceService.shared.save(place)
+                        saveRules()
                         dismiss()
                     }
                     .disabled(isIncomplete)
@@ -88,7 +93,35 @@ struct PlaceEditorView: View {
         }
     }
 
+    private var rulesWithPlaces: [Rule] {
+        AppModel.shared.setup.rules.filter(\.hasPlaces)
+    }
+
+    private func saveRules() {
+        AppModel.shared.change(reason: "place saved") { setup in
+            for index in setup.rules.indices {
+                setup.rules[index].setPlace(place.placeID, isUsed: usedBy.contains(setup.rules[index].id))
+            }
+        }
+    }
+
     private var isIncomplete: Bool {
         place.name.trimmingCharacters(in: .whitespaces).isEmpty || (place.latitude == 0 && place.longitude == 0)
+    }
+}
+
+extension Binding {
+    /// Whether the set has `element`, for a toggle.
+    func contains<Element: Hashable>(_ element: Element) -> Binding<Bool> where Value == Set<Element> {
+        Binding<Bool>(
+            get: { wrappedValue.contains(element) },
+            set: { isOn in
+                if isOn {
+                    wrappedValue.insert(element)
+                } else {
+                    wrappedValue.remove(element)
+                }
+            }
+        )
     }
 }

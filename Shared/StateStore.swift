@@ -1,9 +1,9 @@
 import Foundation
 import NightcoreCore
 
-/// `Facts` as one JSON file in the App Group.
+/// `Facts` as one JSON file in the App Group. It is all read again or counted again if it's lost.
 enum StateStore {
-    private static var url: URL { AppGroup.containerURL.appendingPathComponent("facts.json") }
+    private static var url: URL { AppGroup.containerURL.appendingPathComponent("state.json") }
 
     /// Writes are atomic, so reading needs no lock.
     static func read() -> Facts {
@@ -31,11 +31,11 @@ enum StateStore {
         }
         // A file that exists but can't be read must not be overwritten with defaults.
         guard let data = try? Data(contentsOf: url) else {
-            EventLog.write("StateStore: facts.json could not be read")
+            EventLog.write("StateStore: state.json could not be read")
             return (Facts(), false)
         }
         guard let facts = try? JSONDecoder().decode(Facts.self, from: data) else {
-            EventLog.write("StateStore: facts.json could not be decoded, using defaults")
+            EventLog.write("StateStore: state.json could not be decoded, using defaults")
             return (Facts(), true)
         }
         return (facts, true)

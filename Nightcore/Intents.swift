@@ -17,31 +17,25 @@ struct EndVisitIntent: AppIntent {
     }
 }
 
-enum RuleChoice: String, AppEnum {
-    case eyes, night, morning, earnFeeds, focus, focusMode, slowFeeds
+/// A rule, for picking in Shortcuts.
+struct RuleEntity: AppEntity {
+    struct Query: EntityQuery {
+        func entities(for identifiers: [String]) async throws -> [RuleEntity] {
+            try await suggestedEntities().filter { identifiers.contains($0.id) }
+        }
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Rule"
-    static let caseDisplayRepresentations: [RuleChoice: DisplayRepresentation] = [
-        .eyes: "Eyes",
-        .night: "Night",
-        .morning: "Morning",
-        .earnFeeds: "Earn the feeds",
-        .focus: "Focus",
-        .focusMode: "Focus mode",
-        .slowFeeds: "Slow the feeds",
-    ]
-
-    var ruleID: RuleID {
-        switch self {
-        case .eyes: return .eyes
-        case .night: return .night
-        case .morning: return .morning
-        case .earnFeeds: return .earnFeeds
-        case .focus: return .focus
-        case .focusMode: return .focusMode
-        case .slowFeeds: return .slowFeeds
+        func suggestedEntities() async throws -> [RuleEntity] {
+            (SetupStore.read()?.rules ?? []).map { RuleEntity(id: $0.id, name: $0.name) }
         }
     }
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Rule"
+    static let defaultQuery = Query()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
 struct PauseRuleIntent: AppIntent {
@@ -49,7 +43,7 @@ struct PauseRuleIntent: AppIntent {
     static let description = IntentDescription("The rule turns itself back on after an hour.")
 
     @Parameter(title: "Rule")
-    var rule: RuleChoice
+    var rule: RuleEntity
 
     static var parameterSummary: some ParameterSummary {
         Summary("Turn off \(\.$rule) for 1 hour")
@@ -57,7 +51,7 @@ struct PauseRuleIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        ShieldEngine.pause(rule.ruleID)
+        ShieldEngine.pause(rule.id)
         // The refresh is on a queue, and iOS may suspend the app once this returns.
         await AppModel.shared.refreshAndWait(reason: "shortcut")
         AppModel.shared.reload()
@@ -69,18 +63,18 @@ struct PauseRuleIntent: AppIntent {
 /// the default values when it turns off, so the default has to mean "don't block".
 struct FocusModeFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Block apps"
-    static let description = IntentDescription("Blocks the apps picked for Nightcore's Focus mode rule.")
+    static let description = IntentDescription("Turns on the Nightcore rules that have the Focus condition.")
 
     @Parameter(title: "Block apps", default: false)
     var blocksApps: Bool
 
     var displayRepresentation: DisplayRepresentation {
-        blocksApps ? "Blocks the Focus mode apps" : "Doesn't block apps"
+        blocksApps ? "Blocks apps" : "Doesn't block apps"
     }
 
     /// Offers the filter with blocking already on.
     static func suggestedFocusFilters(for context: FocusFilterSuggestionContext) async -> [FocusModeFilter] {
-        var filter = FocusModeFilter()
+        let filter = FocusModeFilter()
         filter.blocksApps = true
         return [filter]
     }

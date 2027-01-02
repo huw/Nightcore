@@ -39,7 +39,7 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             facts: StateStore.read(),
             visit: ShieldEngine.visit(for: target)
         )
-        let rules = results.map(\.rule.id.rawValue).joined(separator: " ")
+        let rules = results.map(\.rule.id).joined(separator: " ")
         EventLog.write("shield configuration for \(target.kind): \(rules.isEmpty ? "no rules" : rules)")
 
         return ShieldConfiguration(

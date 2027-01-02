@@ -1,74 +1,72 @@
 import FamilyControls
 import Foundation
+import ManagedSettings
 import NightcoreCore
 
-/// The apps picked for each rule, and the ones that count towards an eye break.
+typealias TokenPicks = Picks<ApplicationToken, WebDomainToken, ActivityCategoryToken>
+
+/// What is in each list. Their names and ids are in `Setup`.
 ///
 /// Saving does not refresh the shields: call `ShieldEngine.refresh` afterwards.
 enum SelectionStore {
-    /// These rules share one list, stored as the one for `earnFeeds`.
-    static let feedRules: Set<RuleID> = [.earnFeeds, .focus, .slowFeeds]
-
-    static func selection(for id: RuleID) -> FamilyActivitySelection {
-        load(key: key(for: id))
-    }
-
-    static func save(_ selection: FamilyActivitySelection, for id: RuleID) {
-        store(selection, key: key(for: id))
-        StateStore.update { facts in
-            // An empty allowlist is a real choice, but an empty list of apps to block isn't.
-            let isAllowlist = nightcoreRules.first { $0.id == id }?.coverage == .everythingExcept
-            let sharing = feedRules.contains(id) ? feedRules : [id]
-            if selection.isEmpty && !isAllowlist {
-                facts.rulesWithSelection.subtract(sharing)
-            } else {
-                facts.rulesWithSelection.formUnion(sharing)
-            }
-        }
-        EventLog.write("SelectionStore: \(id.rawValue) now has \(selection.summary)")
-    }
-
-    /// Empty means everything counts.
-    static var countedForEyes: FamilyActivitySelection {
-        get { load(key: "selection.countedForEyes") }
-        set {
-            store(newValue, key: "selection.countedForEyes")
-            EventLog.write("SelectionStore: counted for eyes now has \(newValue.summary)")
-        }
-    }
-
-    /// Morning used to be an allowlist. Its old list must never be read as apps to block.
-    private static func key(for id: RuleID) -> String {
-        if id == .morning {
-            return "selection.morning.blocked"
-        }
-        let owner = feedRules.contains(id) ? RuleID.earnFeeds : id
-        return "selection.\(owner.rawValue)"
-    }
-
-    private static func load(key: String) -> FamilyActivitySelection {
+    static func selection(for id: ListID) -> FamilyActivitySelection {
         guard
-            let data = AppGroup.defaults.data(forKey: key),
+            let data = AppGroup.defaults.data(forKey: key(for: id)),
             let selection = try? PropertyListDecoder().decode(FamilyActivitySelection.self, from: data)
         else {
-            return FamilyActivitySelection(includeEntireCategory: true)
+            return FamilyActivitySelection()
         }
         return selection
     }
 
-    private static func store(_ selection: FamilyActivitySelection, key: String) {
-        do {
-            AppGroup.defaults.set(try PropertyListEncoder().encode(selection), forKey: key)
-        } catch {
-            EventLog.write("SelectionStore: saving \(key) failed: \(error)")
-        }
+    /// Nil if the list has never been picked.
+    static func count(of id: ListID) -> Int? {
+        AppGroup.defaults.data(forKey: key(for: id)) == nil ? nil : selection(for: id).count
     }
+
+    static func save(_ selection: FamilyActivitySelection, for id: ListID) {
+        do {
+            AppGroup.defaults.set(try PropertyListEncoder().encode(selection), forKey: key(for: id))
+        } catch {
+            EventLog.write("SelectionStore: saving \(id) failed: \(error)")
+            return
+        }
+        SetupStore.update { setup in
+            if let index = setup.lists.firstIndex(where: { $0.id == id }) {
+                setup.lists[index].count = selection.count
+            }
+        }
+        EventLog.write("SelectionStore: \(id) now has \(selection.summary)")
+    }
+
+    static func delete(_ id: ListID) {
+        AppGroup.defaults.removeObject(forKey: key(for: id))
+    }
+
+    /// The lists added together, always in the same order. A set's order changes every time a process starts.
+    static func picks(in ids: [ListID]) -> TokenPicks {
+        var picks = TokenPicks()
+        for id in ids {
+            let selection = selection(for: id)
+            picks.apps += sorted(selection.applicationTokens)
+            picks.sites += sorted(selection.webDomainTokens)
+            picks.categories += sorted(selection.categoryTokens)
+        }
+        return picks
+    }
+
+    private static func sorted<T>(_ tokens: Set<Token<T>>) -> [Token<T>] {
+        tokens
+            .map { (token: $0, key: TokenKey.key($0, prefix: "")) }
+            .sorted { $0.key < $1.key }
+            .map(\.token)
+    }
+
+    private static func key(for id: ListID) -> String { "selection.\(id)" }
 }
 
 extension FamilyActivitySelection {
-    var isEmpty: Bool {
-        applicationTokens.isEmpty && categoryTokens.isEmpty && webDomainTokens.isEmpty
-    }
+    var count: Int { applicationTokens.count + categoryTokens.count + webDomainTokens.count }
 
     var summary: String {
         "\(applicationTokens.count) apps, \(categoryTokens.count) categories, \(webDomainTokens.count) websites"

@@ -3,12 +3,12 @@ import Foundation
 /// A visit starts by itself when its wait ends, so the clock alone says whether one is in progress.
 public enum VisitTracker {
     /// A tap on the shield. Starts a wait, or keeps the wait or visit there already is.
-    public static func tap(on visit: Visit?, now: Date, settings: RuleSettings = .current) -> Visit {
+    public static func tap(on visit: Visit?, now: Date, wait: TimeInterval, length: TimeInterval) -> Visit {
         if let visit, let end = visit.endsAt, now < end {
             return visit
         }
-        let opens = now.addingTimeInterval(settings.waitBeforeVisit)
-        return Visit(waitEndsAt: opens, endsAt: opens.addingTimeInterval(settings.visitLength))
+        let opens = now.addingTimeInterval(wait)
+        return Visit(waitEndsAt: opens, endsAt: opens.addingTimeInterval(length))
     }
 
     public static func isInProgress(_ visit: Visit?, now: Date) -> Bool {

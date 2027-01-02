@@ -42,11 +42,13 @@ public enum EyesTracker {
         return restarted(carrying: counted, misfires: state.misfires, now: now, settings: settings)
     }
 
-    /// `use` is the threshold iOS reports as reached, measured from `countingSince`.
+    /// `use` is the threshold iOS reports as reached, measured from `countingSince`. It starts the
+    /// count again at nothing if `counts` is false, for when the rule's other conditions don't hold.
     public static func tick(
         _ state: EyesState,
         use: TimeInterval,
         now: Date,
+        counts: Bool = true,
         settings: RuleSettings = .current
     ) -> Transition {
         if state.dueAt != nil {
@@ -74,6 +76,9 @@ public enum EyesTracker {
         if gap - useBetween >= settings.naturalRest {
             next.carried = useBetween - use
         }
+        if !counts {
+            next.carried = -use
+        }
         next.lastTickUse = use
         next.lastTickAt = now
         next.misfires = nil
@@ -86,6 +91,11 @@ public enum EyesTracker {
             next.restartAt = now.addingTimeInterval(60)
         }
         return (next, .none)
+    }
+
+    /// Drops a break that is due, because the rule doesn't block any more.
+    public static func reset(now: Date) -> EyesState {
+        cleared(now: now).state
     }
 
     /// The shield's "Start break" button. Clears at once if the break has already happened.

@@ -12,26 +12,37 @@ struct BreakLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     HeadphonesSymbol()
                         .foregroundStyle(Ultraviolet.symbol)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 36, height: 36)
+                        .padding(.leading, 8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     BreakCountdown(state: context.state, isOver: context.isStale)
-                        .font(.system(.title, design: .rounded, weight: .semibold))
+                        .font(.system(.title2, design: .rounded, weight: .semibold))
                         .foregroundStyle(Ultraviolet.accentOnDark)
+                        // Timer text takes all the width it's offered, which pushes it out of the island.
+                        .frame(width: 64, height: 36, alignment: .trailing)
+                        .padding(.trailing, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(context.isStale ? "Break over" : "Look at something far away")
                             .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         if context.isStale {
                             Text("You can go back to your apps.")
                                 .font(.subheadline)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         } else {
                             BreakProgress(state: context.state)
                                 .tint(Ultraviolet.accentOnDark)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Clear of the island's round corners.
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
                 }
             } compactLeading: {
                 HeadphonesSymbol()

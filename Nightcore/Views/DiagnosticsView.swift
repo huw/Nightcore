@@ -82,11 +82,7 @@ struct DiagnosticsView: View {
             Entry(id: "Workouts", value: total(facts.workout)),
             Entry(id: "Meditation", value: total(facts.meditation)),
             Entry(id: "Health read", value: moment(facts.healthReadAt)),
-            Entry(id: "At a night place", value: answer(facts.isAtNightPlace)),
-            Entry(id: "At a focus place", value: answer(facts.isAtFocusPlace)),
             Entry(id: "Place read", value: moment(facts.placeReadAt)),
-            Entry(id: "Night places", value: "\(facts.nightPlaceCount)"),
-            Entry(id: "Focus places", value: "\(facts.focusPlaceCount)"),
             Entry(id: "Focus mode on", value: answer(facts.isFocusModeOn)),
             Entry(id: "Eyes counting since", value: moment(eyes.countingSince)),
             Entry(id: "Eyes use carried", value: NightcoreFormat.duration(eyes.carried)),
@@ -95,12 +91,16 @@ struct DiagnosticsView: View {
             Entry(id: "Eyes count restarts", value: moment(eyes.restartAt)),
             Entry(id: "Break due", value: moment(eyes.dueAt)),
             Entry(id: "Break ends", value: moment(eyes.breakEndsAt)),
-            Entry(
-                id: "Rules with a confirmed app list",
-                value: facts.rulesWithSelection.map(\.rawValue).sorted().joined(separator: ", ")
-            ),
             Entry(id: "Screen Time status", value: "\(AuthorizationCenter.shared.authorizationStatus)"),
         ]
+        for (index, place) in facts.places.enumerated() {
+            // Without its name, because reports get shared.
+            entries.append(Entry(id: "At place \(index + 1)", value: answer(place.isInside)))
+        }
+        for list in AppModel.shared.setup.lists {
+            let value = list.count == nil ? "Never picked" : SelectionStore.selection(for: list.id).summary
+            entries.append(Entry(id: "List \(list.name)", value: value))
+        }
         for (index, key) in facts.visits.keys.sorted().enumerated() {
             guard let visit = facts.visits[key] else {
                 continue
@@ -110,8 +110,8 @@ struct DiagnosticsView: View {
                 : "ends \(moment(visit.endsAt ?? visit.waitEndsAt))"
             entries.append(Entry(id: "Visit \(index + 1)", value: value))
         }
-        for (rule, until) in facts.pausedUntil.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            entries.append(Entry(id: "Paused \(rule.rawValue)", value: "until \(moment(until))"))
+        for (rule, until) in facts.pausedUntil.sorted(by: { $0.key < $1.key }) {
+            entries.append(Entry(id: "Paused \(rule)", value: "until \(moment(until))"))
         }
         return entries
     }

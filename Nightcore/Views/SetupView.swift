@@ -43,8 +43,7 @@ struct SetupView: View {
         } footer: {
             Text(
                 screenTimeError ?? """
-                Needed to block apps. Each rule also stays off until you have confirmed its app list, \
-                which you do from the rule's screen.
+                Needed to block apps. Each rule also stays off until you have picked the apps in its lists.
                 """
             )
         }

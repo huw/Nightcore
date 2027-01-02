@@ -1,27 +1,78 @@
 import Foundation
 
-public enum RuleID: String, Codable, CaseIterable, Sendable {
-    case eyes, night, morning, earnFeeds, focus, focusMode, slowFeeds
-}
+public typealias RuleID = String
+public typealias ListID = String
+public typealias PlaceID = String
 
-public enum Coverage: Hashable, Sendable {
-    /// Blocks all apps apart from the rule's selection.
+public enum Coverage: String, Codable, Hashable, Sendable {
+    /// Blocks all apps apart from the ones in the rule's lists.
     case everythingExcept
-    /// Blocks only the rule's selection.
+    /// Blocks only the apps in the rule's lists.
     case only
 }
 
-public struct Rule: Identifiable, Hashable, Sendable {
-    public let id: RuleID
-    public let name: String
-    public let coverage: Coverage
-    public let conditions: [Condition]
+/// A way past a shield while the conditions still hold.
+public enum Opening: Codable, Hashable, Sendable {
+    case none
+    /// Waiting on the shield opens that one app for a while.
+    case visit(wait: TimeInterval, length: TimeInterval)
+}
 
-    public init(id: RuleID, name: String, coverage: Coverage, conditions: [Condition]) {
+/// Blocks while all of its conditions are true. For "or", make a second rule.
+public struct Rule: Codable, Identifiable, Hashable, Sendable {
+    public var id: RuleID
+    public var name: String
+    /// An SF Symbol.
+    public var symbol: String
+    public var coverage: Coverage
+    public var lists: [ListID]
+    /// None means always.
+    public var clauses: [Clause]
+    public var opening: Opening
+
+    public init(
+        id: RuleID,
+        name: String,
+        symbol: String,
+        coverage: Coverage,
+        lists: [ListID],
+        clauses: [Clause],
+        opening: Opening = .none
+    ) {
         self.id = id
         self.name = name
+        self.symbol = symbol
         self.coverage = coverage
-        self.conditions = conditions
+        self.lists = lists
+        self.clauses = clauses
+        self.opening = opening
+    }
+
+    public var useLimit: UseLimit? {
+        for clause in clauses {
+            if case let .used(limit) = clause.condition {
+                return limit
+            }
+        }
+        return nil
+    }
+
+    public var usesHealth: Bool {
+        clauses.contains { clause in
+            switch clause.condition {
+            case .health, .awake: return true
+            default: return false
+            }
+        }
+    }
+
+    public var isVisitable: Bool { opening != .none }
+
+    /// Which rule a shield shows when several block the same app: the hardest to get past first.
+    public var difficulty: Int {
+        if useLimit != nil { return 2 }
+        if isVisitable { return 3 }
+        return usesHealth ? 1 : 0
     }
 }
 
@@ -38,12 +89,22 @@ public struct RuleResult: Hashable, Sendable {
     public let conditions: [ConditionResult]
     /// The next moment at which time alone could change this result.
     public let nextChange: Date?
+    /// When a clear rule will start blocking if nothing else changes.
+    public let startsAt: Date?
+    /// What to do about `needsSetup`.
+    public let missingSetup: String?
 
-    public init(rule: Rule, status: RuleStatus, conditions: [ConditionResult], nextChange: Date?) {
-        self.rule = rule
-        self.status = status
-        self.conditions = conditions
-        self.nextChange = nextChange
+    /// Whether everything apart from the use limit holds, which is when use counts towards it.
+    public var countsUse: Bool {
+        guard status == .blocking || status == .clear else {
+            return false
+        }
+        return conditions.allSatisfy { result in
+            if case .used = result.condition {
+                return true
+            }
+            return result.check != .notMet
+        }
     }
 }
 
@@ -54,39 +115,10 @@ public struct RuleSettings: Sendable {
     public var healthWindowFloor: DateComponents
     public var minimumSleep: TimeInterval
     public var sleepGap: TimeInterval
+    /// This and `breakLength` come from the rule that has a use limit, if there is one.
     public var useBeforeBreak: TimeInterval
-    public var tick: TimeInterval
     public var breakLength: TimeInterval
+    public var tick: TimeInterval
     public var naturalRest: TimeInterval
-    public var waitBeforeVisit: TimeInterval
-    public var visitLength: TimeInterval
     public var pauseLength: TimeInterval
-
-    public init(
-        bedtime: DateComponents,
-        assumedWake: DateComponents,
-        healthWindowFloor: DateComponents,
-        minimumSleep: TimeInterval,
-        sleepGap: TimeInterval,
-        useBeforeBreak: TimeInterval,
-        tick: TimeInterval,
-        breakLength: TimeInterval,
-        naturalRest: TimeInterval,
-        waitBeforeVisit: TimeInterval,
-        visitLength: TimeInterval,
-        pauseLength: TimeInterval
-    ) {
-        self.bedtime = bedtime
-        self.assumedWake = assumedWake
-        self.healthWindowFloor = healthWindowFloor
-        self.minimumSleep = minimumSleep
-        self.sleepGap = sleepGap
-        self.useBeforeBreak = useBeforeBreak
-        self.tick = tick
-        self.breakLength = breakLength
-        self.naturalRest = naturalRest
-        self.waitBeforeVisit = waitBeforeVisit
-        self.visitLength = visitLength
-        self.pauseLength = pauseLength
-    }
 }

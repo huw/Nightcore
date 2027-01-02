@@ -18,7 +18,7 @@ struct PlacesView: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(place.name)
-                            Text("\(place.kind.name) · \(Int(place.radius)) m radius")
+                            Text(describe(place))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -31,7 +31,7 @@ struct PlacesView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Night only blocks at night places, and Focus only at focus places. Places stay on this device.")
+                Text("A rule can block only at places you choose, or only away from them. Places stay on this device.")
             }
 
             Section {
@@ -79,8 +79,7 @@ struct PlacesView: View {
         draft = Place(
             name: defaultName,
             latitude: location.coordinate.latitude,
-            longitude: location.coordinate.longitude,
-            kind: defaultKind
+            longitude: location.coordinate.longitude
         )
     }
 
@@ -95,11 +94,50 @@ struct PlacesView: View {
         let start = await service.currentLocation()?.coordinate
             ?? service.places.first?.coordinate
             ?? CLLocationCoordinate2D(latitude: 0, longitude: 0)
-        draft = Place(name: defaultName, latitude: start.latitude, longitude: start.longitude, kind: defaultKind)
+        draft = Place(name: defaultName, latitude: start.latitude, longitude: start.longitude)
     }
 
-    /// Home comes first, so later places are more likely to be for focus.
-    private var defaultKind: PlaceKind {
-        service.places.isEmpty ? .night : .focus
+    private func describe(_ place: Place) -> String {
+        let rules = AppModel.shared.setup.rules.filter { $0.places.contains(place.placeID) }.map(\.name)
+        let radius = "\(Int(place.radius)) m radius"
+        return rules.isEmpty ? "\(radius), not in any rule" : "\(radius), \(rules.joined(separator: ", "))"
+    }
+}
+
+extension Rule {
+    /// Every place it mentions.
+    var places: Set<PlaceID> {
+        clauses.reduce(into: []) { places, clause in
+            if case let .atPlace(ids) = clause.condition {
+                places.formUnion(ids)
+            }
+        }
+    }
+
+    var hasPlaces: Bool { placeClause != nil }
+
+    private var placeClause: Int? {
+        clauses.firstIndex { clause in
+            if case .atPlace = clause.condition { return true }
+            return false
+        }
+    }
+
+    /// Adds to the rule's first place condition, or removes from all of them.
+    mutating func setPlace(_ id: PlaceID, isUsed: Bool) {
+        guard let first = placeClause, places.contains(id) != isUsed else {
+            return
+        }
+        for index in clauses.indices {
+            guard case var .atPlace(ids) = clauses[index].condition else {
+                continue
+            }
+            if isUsed && index == first {
+                ids.insert(id)
+            } else if !isUsed {
+                ids.remove(id)
+            }
+            clauses[index].condition = .atPlace(ids)
+        }
     }
 }

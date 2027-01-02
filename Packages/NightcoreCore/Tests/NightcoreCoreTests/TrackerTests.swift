@@ -69,6 +69,15 @@ final class TrackerTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(EyesState.self, from: saved), EyesState(carried: 600, lastTickUse: 300))
     }
 
+    func testUseWhileTheOtherConditionsDontHoldStartsTheCountAgain() {
+        let away = EyesTracker.tick(used(5), use: minutes(30), now: at(10, 12, 30), counts: false)
+        XCTAssertEqual(away.effect, .none)
+        XCTAssertNil(away.state.dueAt)
+        XCTAssertEqual(away.state.carried + away.state.lastTickUse, 0)
+        let back = EyesTracker.tick(away.state, use: minutes(35), now: at(10, 12, 35))
+        XCTAssertEqual(back.state.carried + back.state.lastTickUse, minutes(5))
+    }
+
     func testRepeatedTickIsIgnored() {
         let state = used(2)
         let next = EyesTracker.tick(state, use: minutes(10), now: at(10, 12, 20))
@@ -87,14 +96,14 @@ final class TrackerTests: XCTestCase {
 
     func testStartBreakClearsAtOnceAfterFiveMinutes() {
         let due = used(6)
-        let facts = Facts(eyes: due, rulesWithSelection: [.eyes])
+        let facts = Facts(eyes: due)
         XCTAssertEqual(EyesTracker.startBreak(due, now: at(10, 12, 35)).effect, .clear)
-        XCTAssertEqual(evaluate(.eyes, facts, at(10, 12, 34)).status, .blocking)
-        XCTAssertEqual(evaluate(.eyes, facts, at(10, 12, 35)).status, .clear)
+        XCTAssertEqual(evaluate("eyes", facts, at(10, 12, 34)).status, .blocking)
+        XCTAssertEqual(evaluate("eyes", facts, at(10, 12, 35)).status, .clear)
     }
 
     func testVisitStartsByItselfAfterTheWait() {
-        let visit = VisitTracker.tap(on: nil, now: at(10, 12))
+        let visit = tap(on: nil, now: at(10, 12))
         XCTAssertFalse(VisitTracker.isInProgress(visit, now: at(10, 12, 0, 14)))
         XCTAssertTrue(VisitTracker.isInProgress(visit, now: at(10, 12, 0, 15)))
         XCTAssertTrue(VisitTracker.isInProgress(visit, now: at(10, 12, 5, 14)))
@@ -105,15 +114,19 @@ final class TrackerTests: XCTestCase {
     }
 
     func testTappingAgainKeepsTheWaitAndTheVisit() {
-        let visit = VisitTracker.tap(on: nil, now: at(10, 12))
-        XCTAssertEqual(VisitTracker.tap(on: visit, now: at(10, 12, 0, 10)), visit)
-        XCTAssertEqual(VisitTracker.tap(on: visit, now: at(10, 12, 4)), visit)
-        XCTAssertEqual(VisitTracker.tap(on: visit, now: at(10, 12, 6)).waitEndsAt, at(10, 12, 6, 15))
+        let visit = tap(on: nil, now: at(10, 12))
+        XCTAssertEqual(tap(on: visit, now: at(10, 12, 0, 10)), visit)
+        XCTAssertEqual(tap(on: visit, now: at(10, 12, 4)), visit)
+        XCTAssertEqual(tap(on: visit, now: at(10, 12, 6)).waitEndsAt, at(10, 12, 6, 15))
     }
 
     func testWaitSavedByAnOlderVersionStartsAgain() {
         let old = Visit(waitEndsAt: at(10, 12))
         XCTAssertFalse(VisitTracker.isInProgress(old, now: at(10, 12, 1)))
-        XCTAssertEqual(VisitTracker.tap(on: old, now: at(10, 12, 1)).waitEndsAt, at(10, 12, 1, 15))
+        XCTAssertEqual(tap(on: old, now: at(10, 12, 1)).waitEndsAt, at(10, 12, 1, 15))
+    }
+
+    private func tap(on visit: Visit?, now: Date) -> Visit {
+        VisitTracker.tap(on: visit, now: now, wait: 15, length: minutes(5))
     }
 }

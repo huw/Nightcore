@@ -73,6 +73,11 @@ final class PlaceService: NSObject {
         placesChanged()
     }
 
+    /// Where the starting rules apply. Places saved before there were kinds were all night places.
+    func placeIDs(for kind: Place.Kind) -> Set<PlaceID> {
+        Set(places.filter { ($0.kind ?? .night) == kind }.map(\.placeID))
+    }
+
     func delete(at offsets: IndexSet) {
         places.remove(atOffsets: offsets)
         placesChanged()
@@ -210,38 +215,23 @@ final class PlaceService: NSObject {
         }
     }
 
-    /// `isInside` returns nil when it can't tell.
+    /// `isInside` returns nil when it can't tell. Then the last answer stands.
     private func record(isInside: (Place) -> Bool?) {
-        let night = places.filter { $0.kind == .night }
-        let focus = places.filter { $0.kind == .focus }
-        let atNight = Self.isAtAny(night, isInside: isInside)
-        let atFocus = Self.isAtAny(focus, isInside: isInside)
-        let before = StateStore.read()
+        let answers = places.map { (place: $0, isInside: isInside($0)) }
+        let before = StateStore.read().places
         let after = StateStore.update { facts in
-            facts.nightPlaceCount = night.count
-            facts.focusPlaceCount = focus.count
-            // Without an answer, the last one stands.
-            facts.isAtNightPlace = atNight ?? facts.isAtNightPlace
-            facts.isAtFocusPlace = atFocus ?? facts.isAtFocusPlace
-            if atNight != nil || atFocus != nil {
+            let known = Dictionary(facts.places.map { ($0.id, $0.isInside) }) { first, _ in first }
+            facts.places = answers.map { answer in
+                let id = answer.place.placeID
+                return PlaceFact(id: id, name: answer.place.name, isInside: answer.isInside ?? known[id].flatMap { $0 })
+            }
+            if answers.contains(where: { $0.isInside != nil }) {
                 facts.placeReadAt = Date()
             }
-        }
-        let changed = PlaceKind.allCases.contains { kind in
-            before.placeCount(kind) != after.placeCount(kind) || before.isAtPlace(kind) != after.isAtPlace(kind)
-        }
-        if changed {
+        }.places
+        if before != after {
             AppModel.shared.refresh(reason: "place changed")
         }
-    }
-
-    /// Inside any place counts. Away needs every place to say so.
-    private static func isAtAny(_ places: [Place], isInside: (Place) -> Bool?) -> Bool? {
-        let answers = places.map(isInside)
-        if answers.contains(true) {
-            return true
-        }
-        return answers.allSatisfy { $0 == false } ? false : nil
     }
 
     private func finishRequests(with location: CLLocation?) {

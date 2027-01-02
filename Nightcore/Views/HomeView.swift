@@ -5,6 +5,7 @@ struct HomeView: View {
     @AppStorage("hasSeenSetup") private var hasSeenSetup = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var isSetupPresented = false
+    @State private var newRule: Rule?
 
     var body: some View {
         @Bindable var model = AppModel.shared
@@ -21,7 +22,7 @@ struct HomeView: View {
                         }
                         .listRowBackground(BlockingCard.Background())
                     } else {
-                        OpenCard(next: model.nextNight)
+                        OpenCard(next: model.nextToStart)
                     }
                 }
 
@@ -33,6 +34,7 @@ struct HomeView: View {
                             RuleRow(result: result)
                         }
                     }
+                    Button("Add a rule", systemImage: "plus") { newRule = RuleEditorView.newRule() }
                 } header: {
                     Text(model.mainBlocker == nil ? "Rules" : "Other rules")
                 } footer: {
@@ -40,6 +42,12 @@ struct HomeView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        ListsView()
+                    } label: {
+                        Label("Lists", systemImage: "square.stack.3d.up")
+                            .badge(model.setup.lists.count)
+                    }
                     NavigationLink {
                         PlacesView()
                     } label: {
@@ -73,6 +81,9 @@ struct HomeView: View {
                         }
                     }
             }
+        }
+        .sheet(item: $newRule) { rule in
+            RuleEditorView(rule: rule, isNew: true)
         }
         .fullScreenCover(isPresented: $breaks.isPresented) {
             BreakView()

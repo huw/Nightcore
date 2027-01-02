@@ -15,7 +15,7 @@ struct BlockingCard: View {
                         .font(.title.bold())
                 }
                 Spacer(minLength: 8)
-                Image(systemName: result.rule.id.symbol)
+                Image(systemName: result.rule.symbol)
                     .font(.largeTitle)
                     .accessibilityHidden(true)
             }
@@ -42,7 +42,7 @@ struct BlockingCard: View {
 
 /// Takes the card's place when nothing is blocking.
 struct OpenCard: View {
-    let next: Date?
+    let next: (name: String, date: Date)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -52,7 +52,7 @@ struct OpenCard: View {
             Text("Most apps are open")
                 .font(.title.bold())
             if let next {
-                Text("Next: Night starts at \(NightcoreFormat.time(next, calendar: .current)).")
+                Text("Next: \(next.name) starts at \(NightcoreFormat.time(next.date, calendar: .current)).")
                     .foregroundStyle(.secondary)
             }
         }
@@ -66,7 +66,7 @@ struct RuleRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: result.rule.id.symbol)
+            Image(systemName: result.rule.symbol)
                 .foregroundStyle(.tint)
                 .frame(width: 26)
                 .accessibilityHidden(true)
@@ -96,47 +96,42 @@ struct RuleRow: View {
     }
 
     private var status: some View {
-        let isWaiting = result.rule.id == .slowFeeds && result.status == .blocking
-        let wait = NightcoreFormat.duration(RuleSettings.current.waitBeforeVisit)
-        let isUrgent = !isWaiting && (result.status == .blocking || result.status == .needsSetup)
+        let wait = result.status == .blocking ? visit?.wait : nil
+        let isUrgent = wait == nil && (result.status == .blocking || result.status == .needsSetup)
         return Label(
-            isWaiting ? "\(wait) wait" : result.status.words,
-            systemImage: isWaiting ? "hourglass" : result.status.symbol
+            wait.map { "\(NightcoreFormat.duration($0)) wait" } ?? result.status.words,
+            systemImage: wait == nil ? result.status.symbol : "hourglass"
         )
         .font(.subheadline.weight(isUrgent ? .semibold : .regular))
         .foregroundStyle(isUrgent ? .primary : .secondary)
     }
 
+    private var visit: (wait: TimeInterval, length: TimeInterval)? { ShieldEngine.visitTerms([result]) }
+
     @ViewBuilder private var detail: some View {
         switch result.status {
         case .needsSetup:
-            Text(missingSetup)
+            Text(result.missingSetup ?? "")
                 .foregroundStyle(.secondary)
         case .paused:
             Text("Turned off. Comes back by itself.")
                 .foregroundStyle(.secondary)
-        case .blocking where result.rule.id == .slowFeeds:
-            let visit = NightcoreFormat.duration(RuleSettings.current.visitLength)
-            Text("Then a \(visit) visit to that app.")
-                .foregroundStyle(.secondary)
         case .blocking:
-            WaysToOpen(result: result)
+            if let visit {
+                Text("Then a \(NightcoreFormat.duration(visit.length)) visit to that app.")
+                    .foregroundStyle(.secondary)
+            } else {
+                WaysToOpen(result: result)
+            }
         case .clear:
             if let condition = result.conditions.first(where: { $0.check == .notMet }) {
                 Text(condition.explanation)
                     .foregroundStyle(.secondary)
-                if result.rule.id == .eyes, let progress = condition.progress {
+                if case .used = condition.condition, let progress = condition.progress {
                     UseSteps(progress: progress)
                 }
             }
         }
-    }
-
-    private var missingSetup: String {
-        if !AppModel.shared.facts.rulesWithSelection.contains(result.rule.id) {
-            return result.rule.coverage == .only ? "Pick the apps to block." : "Confirm which apps are always allowed."
-        }
-        return result.rule.id == .focus ? "Add a focus place." : "Add a night place."
     }
 }
 
@@ -150,55 +145,19 @@ private struct WaysToOpen: View {
                 Text("Opens at whichever comes first:")
                     .font(.subheadline)
             }
-            ForEach(result.conditions, id: \.condition) { condition in
+            if result.conditions.isEmpty {
+                Text("Always blocks")
+            }
+            ForEach(result.conditions, id: \.self) { condition in
                 if condition.check == .met, let progress = condition.progress {
-                    ProgressRow(progress: progress, end: end(of: condition))
+                    ProgressRow(progress: progress, end: condition.changesAt)
                 } else {
-                    Label(words(for: condition), systemImage: symbol(for: condition.condition))
+                    Label(
+                        condition.change.prefix(1).uppercased() + condition.change.dropFirst(),
+                        systemImage: ConditionKind(condition.condition).symbol
+                    )
                 }
             }
-        }
-    }
-
-    /// Being awake ends at a known time. The others depend on what you do.
-    private func end(of condition: ConditionResult) -> Date? {
-        guard case .awake = condition.condition else {
-            return nil
-        }
-        return result.nextChange
-    }
-
-    private func words(for condition: ConditionResult) -> String {
-        if condition.check == .unknown {
-            return condition.explanation
-        }
-        switch condition.condition {
-        case .night:
-            let end = result.nextChange.map { ", or at \(NightcoreFormat.time($0, calendar: .current))" } ?? ""
-            return "When you wake\(end)"
-        case .atPlace(.night):
-            return "When you leave your night places"
-        case .atPlace(.focus):
-            return "When you leave this focus place"
-        case .focusMode:
-            return "When you turn off this Focus"
-        case .usedSinceRest:
-            return "After a \(NightcoreFormat.duration(RuleSettings.current.breakLength)) break"
-        case .awake, .daylight, .workout, .meditation, .noVisitInProgress:
-            return condition.explanation
-        }
-    }
-
-    private func symbol(for condition: Condition) -> String {
-        switch condition {
-        case .night, .awake: return "alarm"
-        case .atPlace: return "figure.walk.departure"
-        case .usedSinceRest: return "eye"
-        case .daylight: return "sun.max"
-        case .workout: return "figure.run"
-        case .meditation: return "figure.mind.and.body"
-        case .noVisitInProgress: return "hourglass"
-        case .focusMode: return "moon.zzz"
         }
     }
 }
@@ -249,19 +208,5 @@ private struct UseSteps: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-extension RuleID {
-    var symbol: String {
-        switch self {
-        case .eyes: return "eye"
-        case .night: return "moon.fill"
-        case .morning: return "sunrise"
-        case .earnFeeds: return "figure.run"
-        case .focus: return "books.vertical"
-        case .focusMode: return "moon.zzz"
-        case .slowFeeds: return "hourglass"
-        }
     }
 }

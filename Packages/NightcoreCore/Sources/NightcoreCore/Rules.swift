@@ -1,74 +1,113 @@
 import Foundation
 
-/// The seven rules. This is the file to edit.
-///
-/// An app is shielded if any rule covering it is blocking. A rule blocks while all of its
-/// conditions are true. For "or", write a second rule.
-public let nightcoreRules: [Rule] = [
-    Rule(
-        id: .eyes,
-        name: "Eyes",
-        coverage: .everythingExcept,
-        conditions: [
-            // The use counter reads the same setting, so change the number below, not here.
-            .usedSinceRest(atLeast: RuleSettings.current.useBeforeBreak),
+extension Setup {
+    /// The rules Nightcore starts with. They are ordinary rules, so all of them can be changed in the app.
+    ///
+    /// - Parameters:
+    ///   - nightPlaces: where you sleep, such as home.
+    ///   - focusPlaces: where you concentrate, such as a library.
+    ///   - counts: how many things are in each list already, by id.
+    public static func standard(
+        nightPlaces: Set<PlaceID>,
+        focusPlaces: Set<PlaceID>,
+        counts: [ListID: Int] = [:]
+    ) -> Setup {
+        let lists = [
+            ("earnFeeds", "Feeds"),
+            ("reddit", "Reddit"),
+            ("morning.blocked", "Morning apps"),
+            ("focusMode", "Focus mode apps"),
+            ("eyes", "Allowed during eye breaks"),
+            ("night", "Allowed at night"),
+            ("countedForEyes", "Counts towards eye breaks"),
         ]
-    ),
-    Rule(
-        id: .night,
-        name: "Night",
-        coverage: .everythingExcept,
-        conditions: [
-            .night,
-            .atPlace(.night),
+        return Setup(
+            lists: lists.map { AppList(id: $0.0, name: $0.1, count: counts[$0.0]) },
+            rules: standardRules(nightPlaces: nightPlaces, focusPlaces: focusPlaces)
+        )
+    }
+
+    private static func standardRules(nightPlaces: Set<PlaceID>, focusPlaces: Set<PlaceID>) -> [Rule] {
+        [
+            Rule(
+                id: "eyes",
+                name: "Eyes",
+                symbol: "eye",
+                coverage: .everythingExcept,
+                lists: ["eyes"],
+                clauses: [
+                    Clause(.used(UseLimit(limit: 30 * 60, breakLength: 30, counting: "countedForEyes"))),
+                ]
+            ),
+            Rule(
+                id: "night",
+                name: "Night",
+                symbol: "moon.fill",
+                coverage: .everythingExcept,
+                lists: ["night"],
+                clauses: [Clause(.night), Clause(.atPlace(nightPlaces))]
+            ),
+            Rule(
+                id: "morning",
+                name: "Morning",
+                symbol: "sunrise",
+                coverage: .only,
+                lists: ["morning.blocked"],
+                clauses: [
+                    Clause(.awake(lessThan: 60 * 60)),
+                    Clause(.health(.daylight, lessThan: 20 * 60)),
+                ]
+            ),
+            Rule(
+                id: "earnFeeds",
+                name: "Earn the feeds",
+                symbol: "figure.run",
+                coverage: .only,
+                lists: ["earnFeeds"],
+                clauses: [
+                    Clause(.health(.workout, lessThan: 30 * 60)),
+                    Clause(.health(.meditation, lessThan: 10 * 60)),
+                ]
+            ),
+            Rule(
+                id: "focus",
+                name: "Focus",
+                symbol: "books.vertical",
+                coverage: .only,
+                lists: ["earnFeeds"],
+                clauses: [Clause(.atPlace(focusPlaces))]
+            ),
+            Rule(
+                id: "focusMode",
+                name: "Focus mode",
+                symbol: "moon.zzz",
+                coverage: .only,
+                lists: ["focusMode"],
+                clauses: [Clause(.focusMode)]
+            ),
+            Rule(
+                id: "redditAtHome",
+                name: "No Reddit at home",
+                symbol: "house",
+                coverage: .only,
+                lists: ["reddit"],
+                clauses: [Clause(.atPlace(nightPlaces))]
+            ),
+            Rule(
+                id: "slowFeeds",
+                name: "Slow the feeds",
+                symbol: "hourglass",
+                coverage: .only,
+                lists: ["earnFeeds"],
+                clauses: [],
+                opening: .visit(wait: 15, length: 5 * 60)
+            ),
         ]
-    ),
-    Rule(
-        id: .morning,
-        name: "Morning",
-        coverage: .only,
-        conditions: [
-            .awake(lessThan: 60 * 60),
-            .daylight(lessThan: 20 * 60),
-        ]
-    ),
-    Rule(
-        id: .earnFeeds,
-        name: "Earn the feeds",
-        coverage: .only,
-        conditions: [
-            .workout(lessThan: 30 * 60),
-            .meditation(lessThan: 10 * 60),
-        ]
-    ),
-    Rule(
-        id: .focus,
-        name: "Focus",
-        coverage: .only,
-        conditions: [
-            .atPlace(.focus),
-        ]
-    ),
-    Rule(
-        id: .focusMode,
-        name: "Focus mode",
-        coverage: .only,
-        conditions: [
-            .focusMode,
-        ]
-    ),
-    Rule(
-        id: .slowFeeds,
-        name: "Slow the feeds",
-        coverage: .only,
-        conditions: [
-            .noVisitInProgress,
-        ]
-    ),
-]
+    }
+}
 
 extension RuleSettings {
-    /// Every other number in the app. Durations are in seconds.
+    /// The numbers that aren't part of a rule. Durations are in seconds.
     public static let current = RuleSettings(
         // Times of day
         bedtime: DateComponents(hour: 22, minute: 30),
@@ -79,15 +118,11 @@ extension RuleSettings {
         minimumSleep: 3 * 60 * 60, // anything shorter is a nap
         sleepGap: 60 * 60, // being up for less than this doesn't end a sleep
 
-        // Eyes
+        // Use. `Setup.settings` replaces the first two with the rule's own.
         useBeforeBreak: 30 * 60,
-        tick: 5 * 60,
         breakLength: 30,
+        tick: 5 * 60,
         naturalRest: 5 * 60,
-
-        // Visits
-        waitBeforeVisit: 15,
-        visitLength: 5 * 60,
 
         // Turning a rule off
         pauseLength: 60 * 60
