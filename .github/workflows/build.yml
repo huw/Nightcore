@@ -41,7 +41,7 @@ jobs:
       github.event_name != 'push' || needs.test.outputs.testflight != 'true' ||
       contains(github.event.head_commit.message, '[skip testflight]')
     # macOS minutes are expensive, so keep this to a single job.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

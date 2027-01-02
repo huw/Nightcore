@@ -210,7 +210,11 @@ enum Scheduler {
             saveRecords(records)
         }
     }
+}
 
+// MARK: - Starting and recording
+
+extension Scheduler {
     private static func startRepeating(
         _ activity: Activity,
         from start: DateComponents,

@@ -40,7 +40,7 @@ enum PushToStart {
         let answer = Answer()
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
             if let response = response as? HTTPURLResponse {
-                let text = data.flatMap { String(data: $0.prefix(200), encoding: .utf8) } ?? ""
+                let text = data.map { String(decoding: $0.prefix(200), as: UTF8.self) } ?? ""
                 answer.finish(status: response.statusCode, text: text)
             } else {
                 answer.finish(status: nil, text: error.map { "\($0.localizedDescription)" } ?? "no answer")
