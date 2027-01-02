@@ -100,7 +100,8 @@ class ShieldActionExtension: ShieldActionDelegate {
         }
     }
 
-    /// Apple says only the app can start a Live Activity. If iOS refuses, the app is opened to do it.
+    /// Apple says only the app can start a Live Activity. If iOS refuses, Apple's push service is asked to,
+    /// and if that fails too, the app is opened to do it.
     private func startActivity(from start: Date, to end: Date) -> Bool {
         if Activity<BreakActivityAttributes>.activities.contains(where: { $0.content.state.endsAt == end }) {
             return true
@@ -114,7 +115,9 @@ class ShieldActionExtension: ShieldActionDelegate {
             )
         } catch {
             EventLog.write("shield: Live Activity refused: \(error)")
-            return false
+            guard PushToStart.startBreak(from: start, to: end) else {
+                return false
+            }
         }
         EventLog.write("shield: Live Activity started")
         UNUserNotificationCenter.current().add(BreakNotification.request(at: end))

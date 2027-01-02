@@ -80,10 +80,21 @@ jobs:
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
 
+      # Only once the service in worker/ is set up, because signing fails until the App ID has
+      # Push Notifications.
+      - name: Turn on pushes
+        env:
+          PUSH_SERVICE_URL: ${{ secrets.PUSH_SERVICE_URL }}
+        run: |
+          if [ -n "$PUSH_SERVICE_URL" ]; then
+            /usr/libexec/PlistBuddy -c "Add :aps-environment string production" Config/Nightcore.entitlements
+          else
+            echo "No PUSH_SERVICE_URL secret, so shields can't start Live Activities by push."
+          fi
+
       - name: Archive
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PUSH_SERVICE_URL: ${{ secrets.PUSH_SERVICE_URL }}
         # The build number rises with every run, and re-runs get their own.
         run: |
           .github/scripts/xcodebuild.sh archive \
@@ -93,11 +104,29 @@ jobs:
             -archivePath "$RUNNER_TEMP/Nightcore.xcarchive" \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            PUSH_SERVICE_URL="$PUSH_SERVICE_URL" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+
+      - name: Add the entitlements
+        run: .github/scripts/add-entitlements.sh "$RUNNER_TEMP/Nightcore.xcarchive"
+
+      - name: Sign, and check the entitlements
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          sed 's#<string>upload</string>#<string>export</string>#' .github/ExportOptions.plist \
+            > "$RUNNER_TEMP/CheckOptions.plist"
+          .github/scripts/xcodebuild.sh -exportArchive \
+            -archivePath "$RUNNER_TEMP/Nightcore.xcarchive" \
+            -exportPath "$RUNNER_TEMP/check" \
+            -exportOptionsPlist "$RUNNER_TEMP/CheckOptions.plist" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          .github/scripts/check-entitlements.sh "$RUNNER_TEMP/check"
 
       - name: Upload to App Store Connect
         env:

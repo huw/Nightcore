@@ -1,0 +1,54 @@
+name: Push service
+
+# Tests the Worker in worker/ and puts it on Cloudflare. Set-up is in docs/SHIPPING.md.
+# Never add a pull_request trigger: this workflow holds secrets.
+on:
+  push:
+    branches:
+      - main
+      - "preview/**"
+    paths:
+      - "worker/**"
+      - .github/workflows/push-service.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-service
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+        # The log is public, so the address is left out of it.
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID APNS_KEY_ID APNS_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              echo "::notice title=Push service not published::The $name secret is missing. See docs/SHIPPING.md."
+              exit 0
+            fi
+          done
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/secrets.json"' EXIT
+          jq -n '{APNS_KEY_ID: env.APNS_KEY_ID, APNS_KEY_P8: env.APNS_KEY_P8}' > "$RUNNER_TEMP/secrets.json"
+          set -o pipefail
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json" 2>&1 \
+            | sed -E 's#[A-Za-z0-9.-]+\.workers\.dev#(address hidden)#g'

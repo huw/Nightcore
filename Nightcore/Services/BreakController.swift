@@ -17,6 +17,43 @@ final class BreakController {
     @ObservationIgnored private var countdown: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
+    /// Call once, at launch. iOS starts the app in the background when a push starts a Live Activity.
+    func observeActivities() {
+        Task {
+            for await data in Activity<BreakActivityAttributes>.pushToStartTokenUpdates {
+                let token = data.map { String(format: "%02x", $0) }.joined()
+                if PushToStart.token != token {
+                    PushToStart.token = token
+                    EventLog.write("BreakController: new push-to-start token")
+                }
+            }
+        }
+        Task {
+            for await activity in Activity<BreakActivityAttributes>.activityUpdates {
+                endWhenOver(activity)
+            }
+        }
+    }
+
+    /// Takes a Live Activity away at the end of its break, if iOS lets the app run that long.
+    /// If not, it says the break is over until the app is next opened.
+    private func endWhenOver(_ activity: Activity<BreakActivityAttributes>) {
+        let application = UIApplication.shared
+        var background = UIBackgroundTaskIdentifier.invalid
+        background = application.beginBackgroundTask(withName: "endActivity") {
+            application.endBackgroundTask(background)
+            background = .invalid
+        }
+        Task {
+            let left = activity.content.state.endsAt.timeIntervalSinceNow
+            try? await Task.sleep(for: .seconds(max(0, left) + 0.5))
+            await activity.end(nil, dismissalPolicy: .immediate)
+            if background != .invalid {
+                application.endBackgroundTask(background)
+            }
+        }
+    }
+
     func show() {
         isPresented = true
         sync()

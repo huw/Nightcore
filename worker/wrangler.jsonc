@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "nightcore-push",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No request logging: requests hold push tokens.
+  "observability": { "enabled": false },
+  "vars": {
+    "APNS_TEAM_ID": "3SS657D8VD",
+    "APNS_TOPIC": "cool.huw.nightcore.push-type.liveactivity"
+  },
+  "ratelimits": [
+    { "name": "PER_DEVICE", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } }
+  ]
+}

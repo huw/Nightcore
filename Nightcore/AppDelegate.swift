@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             focusPlaces: PlaceService.shared.placeIDs(for: .focus)
         )
         HealthService.shared.startObserving()
+        BreakController.shared.observeActivities()
         PlaceService.shared.start()
         ShieldEngine.refresh(reason: "app launch")
         return true
