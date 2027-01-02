@@ -42,9 +42,9 @@ TestFlight needs Apple's permission for [Family Controls](https://developer.appl
 
 The Live Activity extension (`cool.huw.nightcore.liveactivity`) doesn't need it. It only draws the break countdown.
 
-## 3. Register your devices
+## 3. Devices
 
-The build is first signed for development, and Apple only allows that when the team has at least one registered device. If you've never registered one, open **Devices** in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/devices/list), press **+**, and enter your iPhone's UDID. On a Windows PC, the Apple Devices app shows the UDID when you click the serial number.
+Nothing to do. Builds are only signed for the App Store, which needs no registered devices.
 
 ## 4. Create the app in App Store Connect
 
@@ -104,6 +104,26 @@ TestFlight builds expire after 90 days, so `main` is also built and uploaded on 
 - Put `[skip testflight]` in a commit message to check that it compiles without uploading, or `[skip ci]` to run nothing.
 - Preview builds have the same bundle ID as `main`, so installing one replaces the app on your device. Install the latest `main` build from TestFlight to go back.
 - The build number comes from the run number. To change the version, edit `MARKETING_VERSION` in `Nightcore.xcodeproj/project.pbxproj` (it appears twice, for Debug and Release).
-- Each run may leave an "Apple Development" certificate named after the API in **Certificates**. If a run complains that you have too many, revoke those.
+- Builds before January 2027 each left an "Apple Development" certificate named after the API in **Certificates**. They are no longer used.
+
+## Live Activities from the shield
+
+Optional. iOS won't let a shield start a Live Activity, so a small Cloudflare Worker asks Apple to. Until this is set up, **Start break** opens the app instead. Use your personal Cloudflare account throughout.
+
+1. **Apple, the App ID.** In [Identifiers](https://developer.apple.com/account/resources/identifiers/list), open `cool.huw.nightcore`, tick **Push Notifications**, and **Save**. You don't need to press Configure or make a certificate.
+2. **Apple, a key.** In [Keys](https://developer.apple.com/account/resources/authkeys/list), press **+**, name it `Nightcore push`, tick **Apple Push Notifications service (APNs)**, and choose Production (or Sandbox & Production) if it asks. Register it, copy the **Key ID**, and download the `.p8` file. You can only download it once. This isn't the App Store Connect key from step 5.
+3. **Cloudflare, an account ID.** In the [dashboard](https://dash.cloudflare.com/), open **Workers & Pages**. If it asks you to choose a `workers.dev` name, do. Copy the **Account ID**.
+4. **Cloudflare, a token.** In [API Tokens](https://dash.cloudflare.com/profile/api-tokens), press **Create Token** and use the **Edit Cloudflare Workers** template. Limit it to your personal account.
+5. **GitHub.** Add these secrets, as in step 6 above:
+
+| Name | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | the token |
+| `CLOUDFLARE_ACCOUNT_ID` | the account ID |
+| `APNS_KEY_ID` | the push key's Key ID |
+| `APNS_KEY_P8` | everything in its `.p8` file |
+
+6. **Publish it.** In **Actions**, open the newest **Push service** run and press **Re-run all jobs**. Then `nightcore-push` appears in Cloudflare under **Workers & Pages**.
+7. **Connect the app.** Copy the Worker's address from Cloudflare (`https://nightcore-push.….workers.dev`) into one more GitHub secret, `PUSH_SERVICE_URL`. The next TestFlight build uses it. Open that build once, so that it can save its push token.
 
 Then work through [DEVICE-TESTS.md](DEVICE-TESTS.md).

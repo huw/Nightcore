@@ -51,10 +51,10 @@ final class PlaceService: NSObject {
         syncConditions()
         Task {
             let monitor = await task.value
+            await readMonitor()
             do {
                 for try await event in await monitor.events {
-                    EventLog.write("PlaceService: event, state \(event.state)")
-                    await readMonitor()
+                    handle(event)
                 }
             } catch {
                 EventLog.write("PlaceService: monitor events stopped: \(error)")
@@ -183,6 +183,23 @@ final class PlaceService: NSObject {
         }
     }
 
+    /// Uses the event's own state, because the monitor's record can still hold the one before.
+    private func handle(_ event: CLMonitor.Event) {
+        let isInside = Self.isInside(event.state)
+        let number = places.firstIndex { $0.placeID == event.identifier }.map { "\($0 + 1)" } ?? "unknown"
+        let words = isInside.map { $0 ? "inside" : "outside" } ?? "can't tell (\(event.state.rawValue))"
+        EventLog.write("PlaceService: place \(number), \(words)")
+        record { $0.placeID == event.identifier ? isInside : nil }
+    }
+
+    private static func isInside(_ state: CLMonitor.Event.State?) -> Bool? {
+        switch state {
+        case .satisfied: return true
+        case .unsatisfied: return false
+        default: return nil
+        }
+    }
+
     private func readMonitor() async {
         guard let monitor = await monitorTask?.value, isAuthorized, !places.isEmpty else {
             return
@@ -192,13 +209,7 @@ final class PlaceService: NSObject {
         for place in current {
             states[place.id] = await monitor.record(for: place.id.uuidString)?.lastEvent.state
         }
-        record { place in
-            switch states[place.id] {
-            case .satisfied: return true
-            case .unsatisfied: return false
-            default: return nil
-            }
-        }
+        record { Self.isInside(states[$0.id]) }
     }
 
     private func evaluate(_ location: CLLocation) {
