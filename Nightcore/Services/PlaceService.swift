@@ -190,6 +190,9 @@ final class PlaceService: NSObject {
         let words = isInside.map { $0 ? "inside" : "outside" } ?? "can't tell (\(event.state.rawValue))"
         EventLog.write("PlaceService: place \(number), \(words)")
         record { $0.placeID == event.identifier ? isInside : nil }
+        if isInside == nil {
+            checkLocation()
+        }
     }
 
     private static func isInside(_ state: CLMonitor.Event.State?) -> Bool? {

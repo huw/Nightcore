@@ -5,7 +5,7 @@ Nightcore shields apps on iPhone and iPad using rules about time, place, health 
 ## Model
 
 - Three things are saved: **lists** of apps and websites, **places**, and **rules**. Rules refer to lists and places, so several rules can share one.
-- A rule has a name, a symbol, its lists, a coverage (only those lists, or everything except them), any number of conditions, and a way through (none, or waiting).
+- A rule has a name, a symbol, its lists, a coverage (only those lists, or everything except them), any number of conditions, and a way through (none, or waiting). Waiting only works for "only those lists", because for "everything except" iOS reports a whole category and never the app.
 - An app is shielded if **any** rule covering it is blocking right now. Rules are independent and nothing latches.
 - A rule blocks when **all** its conditions are true and it isn't paused. With no conditions it always blocks. Most conditions can be reversed ("away from home", "by day").
 - "Or" is written as a second rule. "Unlocks after a workout or meditation" is "blocks while there is no workout and no meditation".
@@ -125,7 +125,7 @@ enum SleepAnalyser, struct WakingClock, enum EyesTracker, enum VisitTracker   //
 - `ShieldEngine.refresh(reason:)` evaluates every rule, shields the result and reschedules wake-ups. `Scheduler` is the only code that touches `DeviceActivityCenter`.
 - `EventLog` is capped at about 200 KB. `ShieldText` has the words for shields.
 
-**Shields are worked out for all rules together.** Apple allows 50 apps, 50 websites and 50 categories, plus 50 exceptions. Other developers report that this counts across everything an app shields ([normal #178](https://github.com/normalengineering/normal/issues/178), [freedomfrom #83](https://github.com/SamuelColacchia/freedomfrom/issues/83)), and that going over switches blocking off without an error. So `ShieldPlan` adds up every blocking rule, counts duplicates once, keeps the first 50 in a fixed order with the hardest rules first, and logs how many were left out. It is written to two stores: `nightcore.picked` for picked things, and `nightcore.everything` for "everything except" rules.
+**Shields are worked out for all rules together.** Apple allows 50 apps, 50 websites and 50 categories, plus 50 exceptions. Other developers report that this counts across everything an app shields ([normal #178](https://github.com/normalengineering/normal/issues/178), [freedomfrom #83](https://github.com/SamuelColacchia/freedomfrom/issues/83)), and that going over switches blocking off without an error. So `ShieldPlan` adds up every blocking rule, counts duplicates once, keeps the first 50 in a fixed order with the hardest rules first, and logs how many were left out. It is written to three stores: `nightcore.picked` for picked things, `nightcore.visitable` for categories in rules where waiting works (the only ones with exceptions for visits), and `nightcore.everything` for "everything except" rules.
 
 - When several rules block the same app, the shield shows the hardest to clear: rules with only conditions, then ones about health, then use, then ones where waiting works.
 - `refresh` is idempotent, quick, and safe to call from any process.

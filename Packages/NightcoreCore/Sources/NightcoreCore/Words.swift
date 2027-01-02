@@ -14,7 +14,7 @@ extension Rule {
             ? "all the time"
             : "while \(NightcoreFormat.both(clauses.map { $0.words(places: places) }))"
         var text = "Blocks \(what) \(when)."
-        if case let .visit(wait, length) = opening, useLimit == nil {
+        if case let .visit(wait, length) = opening, isVisitable {
             text += " Waiting \(NightcoreFormat.duration(wait)) opens one app for \(NightcoreFormat.duration(length))."
         }
         return text

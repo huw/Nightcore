@@ -134,7 +134,7 @@ struct RuleEditorView: View {
 
     @ViewBuilder private var openingSection: some View {
         // A use limit already has its own way through: a break.
-        if rule.useLimit == nil {
+        if rule.canBeVisitable {
             Section {
                 Toggle("Waiting opens an app", isOn: allowsVisits)
                 if case let .visit(wait, length) = rule.opening {

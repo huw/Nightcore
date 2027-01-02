@@ -125,7 +125,7 @@ final class BreakController {
     private func startActivity(from start: Date, to end: Date) {
         let existing = Activity<BreakActivityAttributes>.activities
         guard ActivityAuthorizationInfo().areActivitiesEnabled,
-              !existing.contains(where: { $0.content.state.endsAt == end })
+              !existing.contains(where: { $0.content.state.ends(at: end) })
         else {
             return
         }

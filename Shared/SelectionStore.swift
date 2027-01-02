@@ -34,6 +34,7 @@ enum SelectionStore {
         SetupStore.update { setup in
             if let index = setup.lists.firstIndex(where: { $0.id == id }) {
                 setup.lists[index].count = selection.count
+                setup.lists[index].singles = selection.singles
             }
         }
         EventLog.write("SelectionStore: \(id) now has \(selection.summary)")
@@ -66,6 +67,9 @@ enum SelectionStore {
 }
 
 extension FamilyActivitySelection {
+    /// Single apps and websites.
+    var singles: Int { applicationTokens.count + webDomainTokens.count }
+
     var count: Int { applicationTokens.count + categoryTokens.count + webDomainTokens.count }
 
     var summary: String {

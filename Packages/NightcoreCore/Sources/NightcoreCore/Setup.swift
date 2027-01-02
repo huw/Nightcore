@@ -7,11 +7,14 @@ public struct AppList: Codable, Identifiable, Hashable, Sendable {
     public var name: String
     /// How many things are in it. Nil until it has been picked for the first time.
     public var count: Int?
+    /// How many of those are single apps or websites. Only they can be exceptions. Nil if it isn't known.
+    public var singles: Int?
 
-    public init(id: ListID, name: String, count: Int? = nil) {
+    public init(id: ListID, name: String, count: Int? = nil, singles: Int? = nil) {
         self.id = id
         self.name = name
         self.count = count
+        self.singles = singles
     }
 }
 

@@ -35,6 +35,39 @@ final class GenericRuleTests: XCTestCase {
         XCTAssertEqual(standardSetup.settings.useBeforeBreak, minutes(30))
     }
 
+    func testLoweringTheLimitMakesABreakDueThatCanBeTaken() {
+        var settings = RuleSettings.current
+        settings.useBeforeBreak = minutes(20)
+        let used = EyesState(countingSince: at(10, 9), lastTickAt: at(10, 9, 25), lastTickUse: minutes(25))
+        let due = EyesTracker.limitCheck(used, now: at(10, 9, 27), settings: settings)
+        XCTAssertEqual(due.dueAt, at(10, 9, 27))
+        XCTAssertNotNil(EyesTracker.startBreak(due, now: at(10, 9, 27), settings: settings).state.breakEndsAt)
+        // Long enough ago for there to have been a rest.
+        let rested = EyesTracker.limitCheck(used, now: at(10, 11), settings: settings)
+        XCTAssertNil(rested.dueAt)
+        XCTAssertEqual(rested.carried + rested.lastTickUse, 0)
+        XCTAssertEqual(EyesTracker.limitCheck(used, now: at(10, 9, 27)), used)
+    }
+
+    func testWaitingOnlyWorksForPickedAppsWithoutAUseLimit() {
+        var rule = standardSetup.rule("slowFeeds")!
+        XCTAssertTrue(rule.isVisitable)
+        rule.coverage = .everythingExcept
+        XCTAssertFalse(rule.isVisitable)
+        rule.coverage = .only
+        rule.clauses = [Clause(.used(UseLimit(limit: minutes(20), breakLength: 30, counting: nil)))]
+        XCTAssertFalse(rule.isVisitable)
+    }
+
+    func testAListOfOnlyCategoriesCantBeTheExceptions() {
+        var setup = standardSetup
+        setup.rules[0].lists = ["x"]
+        setup.rules[0].coverage = .everythingExcept
+        setup.lists.append(AppList(id: "x", name: "X", count: 1, singles: 0))
+        let result = evaluate("eyes", setUpFacts(readAt: at(10, 9)), at(10, 9), setup: setup)
+        XCTAssertEqual(result.status, .needsSetup)
+    }
+
     func testHoursOnWeekdays() {
         let clauses = [Clause(day(from: 9, to: 17, on: Hours.weekdays))]
         let facts = setUpFacts(readAt: at(10, 9))
@@ -186,13 +219,20 @@ final class ShieldPlanTests: XCTestCase {
         XCTAssertEqual(plan.sites, ["b.com"])
     }
 
-    func testAVisitInACategoryIsAnExceptionUnlessAHarderRuleBlocksACategory() {
+    func testAVisitInACategoryIsAnExceptionOnlyForItsOwnRule() {
         let social = Tokens(categories: ["social"])
         let visited = Plan.Blocker(coverage: .only, picks: social, visiting: Tokens(apps: ["a"]))
         XCTAssertEqual(Plan([visited]).appsOpenInCategories, ["a"])
         let hard = Plan.Blocker(coverage: .only, picks: Tokens(categories: ["social"]), visiting: nil)
-        XCTAssertEqual(Plan([visited, hard]).appsOpenInCategories, [])
+        // Still blocked by the harder rule, which has no exceptions.
         XCTAssertEqual(Plan([visited, hard]).categories, ["social"])
+
+        // Another rule's categories don't get in the way.
+        let games = Plan.Blocker(coverage: .only, picks: Tokens(categories: ["games"]), visiting: nil)
+        let plan = Plan([games, visited])
+        XCTAssertEqual(plan.categories, ["games"])
+        XCTAssertEqual(plan.visitableCategories, ["social"])
+        XCTAssertEqual(plan.appsOpenInCategories, ["a"])
     }
 
     func testEverythingExceptKeepsOnlyWhatAllOfThemAllow() {

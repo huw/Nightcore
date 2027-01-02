@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             nightPlaces: PlaceService.shared.placeIDs(for: .night),
             focusPlaces: PlaceService.shared.placeIDs(for: .focus)
         )
+        NightcoreShortcuts.updateAppShortcutParameters()
         HealthService.shared.startObserving()
         BreakController.shared.observeActivities()
         PlaceService.shared.start()

@@ -52,7 +52,11 @@ enum SetupStore {
             }
             var setup = Setup.standard(nightPlaces: nightPlaces, focusPlaces: focusPlaces)
             for index in setup.lists.indices {
-                setup.lists[index].count = SelectionStore.count(of: setup.lists[index].id)
+                let id = setup.lists[index].id
+                setup.lists[index].count = SelectionStore.count(of: id)
+                setup.lists[index].singles = setup.lists[index].count.map { _ in
+                    SelectionStore.selection(for: id).singles
+                }
             }
             save(setup)
             EventLog.write("SetupStore: made \(setup.rules.count) rules and \(setup.lists.count) lists")

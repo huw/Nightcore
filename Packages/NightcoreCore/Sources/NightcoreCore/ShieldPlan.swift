@@ -23,7 +23,7 @@ public struct ShieldPlan<App: Hashable, Site: Hashable, Category: Hashable> {
     public struct Blocker {
         public let coverage: Coverage
         public let picks: Tokens
-        /// What is being visited. Nil if the rule doesn't allow visits.
+        /// What is being visited. Nil if the rule doesn't allow visits, as with "everything except".
         public let visiting: Tokens?
 
         public init(coverage: Coverage, picks: Tokens, visiting: Tokens?) {
@@ -39,7 +39,9 @@ public struct ShieldPlan<App: Hashable, Site: Hashable, Category: Hashable> {
     public private(set) var apps: Set<App> = []
     public private(set) var sites: Set<Site> = []
     public private(set) var categories: Set<Category> = []
-    /// Left open in `categories`.
+    /// Shielded apart from the two below, for rules that allow visits. These need a shield of their own,
+    /// or the apps left open in them would be open in `categories` too.
+    public private(set) var visitableCategories: Set<Category> = []
     public private(set) var appsOpenInCategories: Set<App> = []
     public private(set) var sitesOpenInCategories: Set<Site> = []
     /// Whether everything is shielded, apart from the two below.
@@ -54,10 +56,22 @@ public struct ShieldPlan<App: Hashable, Site: Hashable, Category: Hashable> {
         var apps: [App] = []
         var sites: [Site] = []
         var categories: [Category] = []
+        var fixed: Set<Category> = []
+        var visitable: Set<Category> = []
+        var openApps: [App] = []
+        var openSites: [Site] = []
         for blocker in blockers where blocker.coverage == .only {
             let visiting = blocker.visiting ?? Tokens()
             apps += blocker.picks.apps.filter { !visiting.apps.contains($0) }
-            categories += blocker.picks.categories.filter { !visiting.categories.contains($0) }
+            let left = blocker.picks.categories.filter { !visiting.categories.contains($0) }
+            categories += left
+            if blocker.visiting == nil {
+                fixed.formUnion(left)
+            } else {
+                visitable.formUnion(left)
+                openApps += visiting.apps
+                openSites += visiting.sites
+            }
             // iOS can't say which website belongs to an app, and may keep an app covered because of
             // its website. So a visit to an app opens the websites too.
             if visiting.apps.isEmpty {
@@ -66,13 +80,12 @@ public struct ShieldPlan<App: Hashable, Site: Hashable, Category: Hashable> {
         }
         self.apps = limited(apps)
         self.sites = limited(sites)
-        self.categories = limited(categories)
-
-        // An exception would also open the app for a rule that allows no visits, so then there are none.
-        let withCategories = blockers.filter { $0.coverage == .only && !$0.picks.categories.isEmpty }
-        if withCategories.allSatisfy({ $0.visiting != nil }) {
-            appsOpenInCategories = limited(withCategories.flatMap { $0.visiting?.apps ?? [] })
-            sitesOpenInCategories = limited(withCategories.flatMap { $0.visiting?.sites ?? [] })
+        let kept = limited(categories)
+        self.categories = kept.intersection(fixed)
+        visitableCategories = kept.intersection(visitable)
+        if !visitableCategories.isEmpty {
+            appsOpenInCategories = limited(openApps)
+            sitesOpenInCategories = limited(openSites)
         }
 
         let allowing = blockers.filter { $0.coverage == .everythingExcept }
@@ -81,11 +94,11 @@ public struct ShieldPlan<App: Hashable, Site: Hashable, Category: Hashable> {
         }
         isEverything = true
         // Only what every one of them allows stays open.
-        allowedApps = limited((first.picks.apps + (first.visiting?.apps ?? [])).filter { app in
-            allowing.allSatisfy { $0.picks.apps.contains(app) || $0.visiting?.apps.contains(app) == true }
+        allowedApps = limited(first.picks.apps.filter { app in
+            allowing.allSatisfy { $0.picks.apps.contains(app) }
         })
-        allowedSites = limited((first.picks.sites + (first.visiting?.sites ?? [])).filter { site in
-            allowing.allSatisfy { $0.picks.sites.contains(site) || $0.visiting?.sites.contains(site) == true }
+        allowedSites = limited(first.picks.sites.filter { site in
+            allowing.allSatisfy { $0.picks.sites.contains(site) }
         })
     }
 

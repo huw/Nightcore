@@ -66,7 +66,11 @@ public struct Rule: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
-    public var isVisitable: Bool { opening != .none }
+    /// Waiting can't open anything while a break is due. Nor can it when everything is blocked, because
+    /// iOS then reports the whole category an app is in, and never says which app was tapped.
+    public var isVisitable: Bool { canBeVisitable && opening != .none }
+
+    public var canBeVisitable: Bool { useLimit == nil && coverage == .only }
 
     /// Which rule a shield shows when several block the same app: the hardest to get past first.
     public var difficulty: Int {

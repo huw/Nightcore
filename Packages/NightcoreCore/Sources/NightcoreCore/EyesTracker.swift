@@ -93,6 +93,21 @@ public enum EyesTracker {
         return (next, .none)
     }
 
+    /// Makes a break due if the use so far is already enough, for when the limit has been lowered.
+    public static func limitCheck(_ state: EyesState, now: Date, settings: RuleSettings = .current) -> EyesState {
+        guard state.dueAt == nil, state.carried + state.lastTickUse >= settings.useBeforeBreak else {
+            return state
+        }
+        var next = state
+        if let last = state.lastTickAt, now.timeIntervalSince(last) >= settings.tick + settings.naturalRest {
+            // There has been a rest since.
+            next.carried = -state.lastTickUse
+        } else {
+            next.dueAt = now
+        }
+        return next
+    }
+
     /// Drops a break that is due, because the rule doesn't block any more.
     public static func reset(now: Date) -> EyesState {
         cleared(now: now).state

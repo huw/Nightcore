@@ -163,7 +163,7 @@ enum ShieldEngine {
     /// A visit opens an app for every rule that allows visits, so it goes by the strictest of them.
     static func visitTerms(_ results: [RuleResult]) -> (wait: TimeInterval, length: TimeInterval)? {
         let terms = results.compactMap { result -> (wait: TimeInterval, length: TimeInterval)? in
-            guard case let .visit(wait, length) = result.rule.opening else {
+            guard result.rule.isVisitable, case let .visit(wait, length) = result.rule.opening else {
                 return nil
             }
             return (wait, length)
@@ -207,7 +207,7 @@ enum ShieldEngine {
         }
         switch rule.coverage {
         case .everythingExcept:
-            return !isPickedApp && !isPickedSite && !isOpen(target.applicationKey) && !isOpen(target.webDomainKey)
+            return !isPickedApp && !isPickedSite
         case .only:
             let isPickedCategory = target.category.map { picks.categories.contains($0) } ?? false
             guard isPickedApp || isPickedSite || isPickedCategory else {
@@ -239,6 +239,12 @@ enum ShieldEngine {
             if facts.eyes.dueAt != nil, !countsUse(setup: setup, facts: facts, now: now, calendar: calendar) {
                 EventLog.write("eyes: the rule's other conditions don't hold now, clearing")
                 facts.eyes = EyesTracker.reset(now: now)
+            }
+            if setup.useRule == nil {
+                // Or the next rule to count use would start with this one's.
+                facts.eyes = EyesState()
+            } else if countsUse(setup: setup, facts: facts, now: now, calendar: calendar) {
+                facts.eyes = EyesTracker.limitCheck(facts.eyes, now: now, settings: setup.settings)
             }
         }
     }
@@ -289,17 +295,25 @@ extension ShieldEngine {
         )
     }
 
-    /// Two stores, so that an app allowed in one can still be shielded by the other.
+    /// Separate stores, so that an app allowed in one can still be shielded by another.
     private static func apply(_ plan: Plan) {
         let picked = ManagedSettingsStore(named: ManagedSettingsStore.Name("nightcore.picked"))
         picked.shield.applications = plan.apps.isEmpty ? nil : plan.apps
         picked.shield.webDomains = plan.sites.isEmpty ? nil : plan.sites
         picked.shield.applicationCategories = plan.categories.isEmpty
             ? nil
-            : .specific(plan.categories, except: plan.appsOpenInCategories)
+            : .specific(plan.categories)
         picked.shield.webDomainCategories = plan.categories.isEmpty
             ? nil
-            : .specific(plan.categories, except: plan.sitesOpenInCategories)
+            : .specific(plan.categories)
+
+        let visitable = ManagedSettingsStore(named: ManagedSettingsStore.Name("nightcore.visitable"))
+        visitable.shield.applicationCategories = plan.visitableCategories.isEmpty
+            ? nil
+            : .specific(plan.visitableCategories, except: plan.appsOpenInCategories)
+        visitable.shield.webDomainCategories = plan.visitableCategories.isEmpty
+            ? nil
+            : .specific(plan.visitableCategories, except: plan.sitesOpenInCategories)
 
         let everything = ManagedSettingsStore(named: ManagedSettingsStore.Name("nightcore.everything"))
         everything.shield.applicationCategories = plan.isEverything ? .all(except: plan.allowedApps) : nil
@@ -309,7 +323,8 @@ extension ShieldEngine {
 
     /// Only when it has changed.
     private static func log(_ plan: Plan) {
-        var text = "\(plan.apps.count) apps, \(plan.sites.count) websites, \(plan.categories.count) categories"
+        let categories = plan.categories.union(plan.visitableCategories).count
+        var text = "\(plan.apps.count) apps, \(plan.sites.count) websites, \(categories) categories"
         if plan.isEverything {
             text += ", everything except \(plan.allowedApps.count) apps and \(plan.allowedSites.count) websites"
         }

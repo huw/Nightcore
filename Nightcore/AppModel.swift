@@ -88,6 +88,8 @@ final class AppModel {
 
     func change(reason: String, _ body: (inout Setup) -> Void) {
         SetupStore.update(body)
+        // Siri only knows the rules' names if it's told.
+        NightcoreShortcuts.updateAppShortcutParameters()
         refresh(reason: reason)
     }
 

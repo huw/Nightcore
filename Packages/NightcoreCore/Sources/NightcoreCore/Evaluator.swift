@@ -64,6 +64,10 @@ public enum Evaluator {
             if let unpicked = lists.first(where: { $0.count == nil }) {
                 return "Choose the apps in \(unpicked.name)."
             }
+            // Whole categories can't be exceptions, so nothing in it would be allowed.
+            if let unusable = lists.first(where: { $0.singles == 0 && ($0.count ?? 0) > 0 }) {
+                return "Choose single apps in \(unusable.name)."
+            }
         }
         let known = Set(facts.places.map(\.id))
         for clause in rule.clauses {

@@ -103,7 +103,7 @@ class ShieldActionExtension: ShieldActionDelegate {
     /// Apple says only the app can start a Live Activity. If iOS refuses, Apple's push service is asked to,
     /// and if that fails too, the app is opened to do it.
     private func startActivity(from start: Date, to end: Date) -> Bool {
-        if Activity<BreakActivityAttributes>.activities.contains(where: { $0.content.state.endsAt == end }) {
+        if Activity<BreakActivityAttributes>.activities.contains(where: { $0.content.state.ends(at: end) }) {
             return true
         }
         let state = BreakActivityAttributes.ContentState(startedAt: start, endsAt: end)
