@@ -7,6 +7,8 @@ best_version=0
 best_app=
 for app in /Applications/Xcode*.app; do
   [ -L "$app" ] && continue
+  # Betas change too much to build with. Release candidates are fine.
+  [[ "$app" == *[Bb]eta* ]] && continue
   developer="$app/Contents/Developer"
   sdk=$(DEVELOPER_DIR="$developer" xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null) || continue
   [ "$(printf '%s\n' 27 "$sdk" | sort -V | head -n 1)" = 27 ] || continue
